@@ -130,6 +130,27 @@ h1{text-align:center;font-size:28px}
 .choice b{display:block;font-size:16px}
 .choice small{color:var(--muted);font-size:13px}
 
+/* alarm na napravi-kameri */
+#alov{position:fixed;inset:0;z-index:1300;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));background:rgba(8,10,13,.94);overflow-y:auto}
+#alov.entry{background:rgba(60,20,5,.96)} #alov.alarm{animation:flash 1s infinite}
+@keyframes flash{0%,49%{background:#b91c1c}50%,100%{background:#200}}
+#alov .big{font-size:24px;font-weight:800;text-align:center;margin:8px 0 4px;display:flex;align-items:center;gap:8px;justify-content:center}
+#alov .sub{color:#cbd5e1;text-align:center;margin-bottom:14px}
+.count{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:800;font-variant-numeric:tabular-nums;position:relative;margin-bottom:10px}
+.count svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.count circle{fill:none;stroke-width:10}.count .bgc{stroke:#2d3540}.count .fg{stroke:var(--amber);stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.pin{width:100%;max-width:340px;margin:0 auto}
+.pin .ttl{text-align:center;font-weight:700;font-size:17px;margin-bottom:12px}
+.dots{display:flex;gap:14px;justify-content:center;margin-bottom:8px;min-height:20px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}.dots i.f{background:#fff;border-color:#fff}
+.pinerr{text-align:center;color:#fca5a5;font-weight:700;min-height:22px;font-size:14px;margin-bottom:8px}
+.shake{animation:shake .35s}@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.pad button{height:64px;border-radius:18px;background:rgba(255,255,255,.1);font-size:28px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.pad button.pr{background:rgba(255,255,255,.28)}.pad button.fn{font-size:16px;color:var(--muted)}.pad button.ok{background:#16a34a;color:#fff}
+.status.alarm{background:#3b1416;color:#fca5a5}.status.armed{background:#3b1416;color:#fca5a5}
+.btn.armbtn{background:#7f1d1d}
+
 /* modal / toast */
 #modal-root{position:fixed;inset:0;pointer-events:none;z-index:2000}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto}
@@ -197,6 +218,11 @@ const ICONS = {
   moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
   wifi: '<path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 8.8a15 15 0 0 1 20 0M12 20h.01"/>',
+  shieldOn: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+  shieldOff: '<path d="M19.7 14a6.9 6.9 0 0 0 .3-2V5l-8-3-3.2 1.2M4.7 4.7 4 5v7c0 6 8 10 8 10a20.3 20.3 0 0 0 5.6-4.4M2 2l20 20"/>',
+  siren: '<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2Z"/><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.9 4.9l.7.7M12 12v6"/>',
+  mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/>',
+  backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'
 };
 const ic = (n, c = '') => `<svg class="ico ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -248,8 +274,9 @@ db.ref(K + '/people').on('value', s => { S.people = s.val() || {}; if (S.mode ==
 db.ref(TURN_PATH).on('value', s => { const v = s.val(); S.turn = Array.isArray(v) ? v.filter(x => x && x.urls) : []; });
 const iceConfig = () => ({ iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }].concat(S.turn) });
 
+var LOADED = false;
 function boot() {
-  if (S.booted || !S.ready.emp || !S.ready.cams) return;
+  if (!LOADED || S.booted || !S.ready.emp || !S.ready.cams) return;
   S.booted = true;
   // naprava, ki je bila nastavljena kot kamera, se po zagonu sama spet zažene kot kamera
   if (S.camId && S.cams[S.camId]) return startCamMode();
@@ -332,13 +359,24 @@ async function startCamMode() {
   clearInterval(CM.hb); CM.hb = setInterval(() => ref.update({ online: true, at: nowIso(), state: camState() }), 30000);
   db.ref(`${K}/live/${S.camId}`).on('value', onLiveRequests);
   db.ref(`${K}/unknown`).on('value', s => { S.unknown = s.val() || {}; });
+  alInit();
   await wakeOn();
   renderCamMode();
   applyCamConfig();
 }
 function camState() { const c = camRec(); if (!c || !c.enabled) return 'off'; return CM.rec ? 'rec' : 'idle'; }
 async function wakeOn() { try { if ('wakeLock' in navigator && !CM.wake) { CM.wake = await navigator.wakeLock.request('screen'); CM.wake.addEventListener('release', () => { CM.wake = null; }); } } catch (e) {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.mode === 'cam') { wakeOn(); db.ref(`${K}/cams/${S.camId}`).update({ online: true, at: nowIso() }); } });
+document.addEventListener('visibilitychange', () => {
+  if (S.mode !== 'cam' || !S.camId) return;
+  if (document.visibilityState === 'hidden') {
+    // brskalnik v ozadju / ob zaklepu ustavi kamero → administrator to vidi
+    db.ref(`${K}/cams/${S.camId}`).update({ state: 'hidden', at: nowIso() });
+    if (A.st !== 'disarmed') { A.hidden = true; alLog('hidden', 'Aplikacija je bila skrita ali telefon zaklenjen – kamera in alarm nista delovala.'); }
+  } else {
+    wakeOn(); db.ref(`${K}/cams/${S.camId}`).update({ online: true, at: nowIso(), state: camState() });
+    if (A.hidden) { A.hidden = false; alLog('visible', 'Aplikacija je spet aktivna.'); toast('Aplikacija je bila v ozadju – med tem kamera ni delovala.', 'err'); }
+  }
+});
 
 let lastCfgKey = '';
 function onCamsChanged() {
@@ -387,6 +425,7 @@ function stopPipeline(msg) {
   if (S.camId) db.ref(`${K}/cams/${S.camId}`).update({ state: 'off', at: nowIso() });
 }
 function stopCamMode(removed) {
+  alStopAll();
   stopPipeline(); clearInterval(CM.hb);
   db.ref(`${K}/live/${S.camId}`).off(); db.ref(`${K}/unknown`).off();
   if (!removed && S.camId) db.ref(`${K}/cams/${S.camId}`).update({ online: false, state: 'off', at: nowIso() });
@@ -406,8 +445,11 @@ function frame() {
   // oznake
   const now = Date.now(), sc = W / 640;
   x.lineWidth = Math.max(2, 3 * sc); x.font = `bold ${Math.round(15 * sc)}px Segoe UI, Arial, sans-serif`; x.textBaseline = 'top';
-  CM.boxes.forEach(b => drawBox(x, b.x, b.y, b.w, b.h, '#22c55e', 'Gibanje', sc));
   CM.faces = CM.faces.filter(f => f.until > now);
+  CM.boxes.forEach(b => {
+    const f = CM.faces.find(f => f.x + f.w / 2 > b.x && f.x + f.w / 2 < b.x + b.w && f.y + f.h / 2 > b.y && f.y + f.h / 2 < b.y + b.h);
+    drawBox(x, b.x, b.y, b.w, b.h, '#22c55e', f ? (f.name || 'Oseba') : 'Gibanje', sc);
+  });
   CM.faces.forEach(f => drawBox(x, f.x, f.y, f.w, f.h, f.name ? '#22c55e' : '#facc15', f.name || 'Neznana oseba', sc, true));
   // vodni žig: ime kamere, čas, snemanje
   const label = `WII · ${(camRec() || {}).name || ''} · ${fmtDT(now)}:${pad2(new Date(now).getSeconds())}`;
@@ -455,14 +497,48 @@ function detectMotion(v, cfg) {
     if (cnt >= minCells) boxes.push({ x0, y0, x1, y1, cnt });
   }
   const fx = CM.cv.width / sw, fy = CM.cv.height / sh;
-  const big = boxes.sort((a, b) => b.cnt - a.cnt).slice(0, 6);
+  const big = mergeBoxes(boxes, sw, sh).sort((a, b) => b.cnt - a.cnt).slice(0, 4);
   const motionNow = big.length > 0 && CM.motion > 0.25;
   CM.motionHits = motionNow ? CM.motionHits + 1 : 0;
   if (CM.motionHits >= 2) {
     CM.lastMotion = Date.now();
-    CM.boxes = big.map(b => ({ x: b.x0 * fx, y: b.y0 * fy, w: (b.x1 - b.x0 + 1) * fx, h: (b.y1 - b.y0 + 1) * fy, t: Date.now() }));
-    if (cfg.record && !CM.rec) startClip(cfg);
-  } else if (Date.now() - CM.lastMotion > 700) CM.boxes = [];
+    const fresh = big.map(b => ({ x: b.x0 * fx, y: b.y0 * fy, w: (b.x1 - b.x0 + 1) * fx, h: (b.y1 - b.y0 + 1) * fy, t: Date.now() }));
+    CM.boxes = smoothBoxes(CM.boxes, fresh);
+    if ((cfg.record || A.st !== 'disarmed') && !CM.rec) startClip(cfg);
+  } else if (Date.now() - CM.lastMotion > 900) CM.boxes = [];
+}
+/* združi dele istega predmeta/osebe: območja, ki se prekrivajo ali so si blizu, postanejo en okvir.
+   Navpično je razmik večji, ker so deli osebe (glava, trup, noge) drug nad drugim. */
+function mergeBoxes(list, sw, sh) {
+  const gx = Math.round(sw * 0.07), gy = Math.round(sh * 0.16);
+  let bs = list.map(b => Object.assign({}, b)), changed = true;
+  while (changed) {
+    changed = false;
+    outer: for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) {
+      const a = bs[i], b = bs[j];
+      const near = a.x0 - gx <= b.x1 && b.x0 - gx <= a.x1 && a.y0 - gy <= b.y1 && b.y0 - gy <= a.y1;
+      if (!near) continue;
+      bs[i] = { x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1), cnt: a.cnt + b.cnt };
+      bs.splice(j, 1); changed = true; break outer;
+    }
+  }
+  return bs;
+}
+/* gladko premikanje: nov okvir se poveže s prejšnjim na istem mestu in se mu približa postopoma (ne skače) */
+function smoothBoxes(prev, fresh) {
+  const used = new Set();
+  return fresh.map(n => {
+    let best = -1, bi = 0;
+    prev.forEach((p, i) => {
+      if (used.has(i)) return;
+      const ix = Math.max(0, Math.min(p.x + p.w, n.x + n.w) - Math.max(p.x, n.x)), iy = Math.max(0, Math.min(p.y + p.h, n.y + n.h) - Math.max(p.y, n.y));
+      const iou = ix * iy / (p.w * p.h + n.w * n.h - ix * iy);
+      if (iou > bi) { bi = iou; best = i; }
+    });
+    if (best < 0 || bi < 0.15) return n;
+    used.add(best); const p = prev[best], k = 0.45;
+    return { x: p.x + (n.x - p.x) * k, y: p.y + (n.y - p.y) * k, w: p.w + (n.w - p.w) * k, h: p.h + (n.h - p.h) * k, t: n.t };
+  });
 }
 
 /* ---------- posnetki: krožni medpomnilnik (N s pred gibanjem) + snemanje ---------- */
@@ -490,6 +566,7 @@ function startClip(cfg) {
   mr.onstop = () => uploadClip(R);
   // prva slika gibanja kot sličica
   try { const t = document.createElement('canvas'); t.width = 240; t.height = Math.round(240 * H / W); t.getContext('2d').drawImage(CM.cv, 0, 0, t.width, t.height); R.thumb = t.toDataURL('image/jpeg', 0.6); } catch (e) {}
+  if (A.st !== 'disarmed') R.labels['Alarm'] = 1;
   mr.start(1000);
   R.timer = setInterval(() => {                                          // risanje v stalnem ritmu (zamik = čas pred gibanjem)
     const f = R.queue.shift();
@@ -620,11 +697,14 @@ function renderCamMode() {
     $('app').innerHTML = `<div class="camoff">${ic(CM.err ? 'alert' : 'cameraOff')}<div style="font-size:20px;font-weight:800">${esc(c.name)}</div>
       <div class="muted">${CM.err ? esc(CM.err) : c.enabled ? 'Zaganjam kamero …' : 'Kamera je izklopljena. Vklopi jo administrator na drugi napravi.'}</div>
       ${CM.err ? `<button class="btn" onclick="lastCfgKey='';applyCamConfig()">${ic('refresh')}Poskusi znova</button>` : ''}
+      ${A.st !== 'disarmed' ? `<span class="status armed">${ic('shieldOn', 'sm')}Alarm: ${AL_NAME[A.st]}${A.mic ? ' (samo mikrofon)' : ''}</span>` : ''}
+      <button class="btn sm ${A.st === 'disarmed' ? 'ghost' : 'armbtn'}" onclick="alButton()">${ic(A.st === 'disarmed' ? 'shieldOff' : 'shieldOn', 'sm')}${A.st === 'disarmed' ? 'Alarm' : 'Izklopi alarm'}</button>
       <button class="btn ghost sm" style="margin-top:20px" onclick="camMenu()">${ic('settings')}Upravljanje (administrator)</button></div>`;
     CM.view = null; return;
   }
   $('app').innerHTML = `<div class="camview"><canvas id="camview"></canvas>
     <div class="bar"><div class="grow" id="cambar"></div>
+    <button class="btn sm ${A.st === 'disarmed' ? 'ghost' : 'armbtn'}" id="albtn" onclick="alButton()">${ic(A.st === 'disarmed' ? 'shieldOff' : 'shieldOn', 'sm')}${A.st === 'disarmed' ? 'Alarm' : 'Izklopi alarm'}</button>
     <button class="btn ghost sm" onclick="setBlackout(true)">${ic('moon', 'sm')}Zatemni</button>
     <button class="btn ghost sm" onclick="camMenu()">${ic('settings', 'sm')}</button></div></div>`;
   CM.view = $('camview');
@@ -635,6 +715,7 @@ function renderCamBar() {
   const c = camRec() || {}, cfg = cfgOf(c), nv = Object.keys(CM.viewers).length;
   const fs = !cfg.faces ? '' : CM.faceState === 'ready' ? `<span class="status ok">${ic('scan', 'sm')}Obrazi</span>` : CM.faceState === 'loading' ? `<span class="status">${ic('scan', 'sm')}Nalagam obraze …</span>` : CM.faceState === 'error' ? `<span class="status off" title="${esc(CM.faceErr || '')}">${ic('scan', 'sm')}Obrazi niso na voljo</span>` : '';
   el.innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><b style="margin-right:4px">${esc(c.name || '')}</b>
+    ${A.st !== 'disarmed' ? `<span class="status armed">${ic('shieldOn', 'sm')}${AL_NAME[A.st]}</span>` : ''}
     ${CM.rec ? `<span class="status rec"><span class="dot"></span>Snema</span>` : `<span class="status ok"><span class="dot"></span>${cfg.record ? 'Pripravljena' : 'Brez snemanja'}</span>`}
     ${nv ? `<span class="status" style="background:#14263b;color:#93c5fd">${ic('eye', 'sm')}V živo: ${nv}</span>` : ''}${fs}
     <span class="muted" style="font-size:12px">${CM.stats.clips ? CM.stats.clips + ' posnetkov' : ''}</span></div>`;
@@ -642,7 +723,7 @@ function renderCamBar() {
 function setBlackout(on) {
   CM.blackout = on;
   const ex = document.querySelector('.blackout'); if (ex) ex.remove();
-  if (on) { const d = document.createElement('div'); d.className = 'blackout'; d.textContent = 'Kamera snema · tapni za prikaz'; d.onclick = () => setBlackout(false); document.body.appendChild(d); }
+  if (on) { const d = document.createElement('div'); d.className = 'blackout'; d.textContent = 'Kamera snema · tapni za prikaz'; d.onclick = () => { setBlackout(false); if (A.st === 'armed') alOpenPad(); }; document.body.appendChild(d); }
 }
 function camMenu() {
   adminPrompt('Upravljanje kamere', emp => {
@@ -653,6 +734,209 @@ function camMenu() {
     ov.querySelector('#cm-x').onclick = () => ov.close();
     ov.querySelector('#cm-v').onclick = () => { ov.close(); S.admin = emp; stopCamMode(false); startView(); };
     ov.querySelector('#cm-s').onclick = () => { ov.close(); confirmBox('Ustavim snemanje in odjavim to napravo kot kamero? (Posnetki ostanejo shranjeni.)', 'Ustavi', () => { const id = S.camId; stopCamMode(false); db.ref(`${K}/cams/${id}`).update({ online: false, state: 'off' }); }); };
+  });
+}
+
+/* =====================================================================
+   ALARM NA NAPRAVI-KAMERI
+   Iste PIN kode in nastavitve kot aplikacija WII ALARM (wii_db_v3/alarm),
+   dogodki gredo v isti dnevnik. Kamera med varovanjem normalno snema in
+   prenaša sliko v živo – zato alarm in kamera delujeta hkrati na eni napravi.
+   ===================================================================== */
+const AL = 'wii_db_v3/alarm';
+const AL_DEF = { exitDelay: 10, entryDelay: 5, sirenDur: 60, cam: true, sens: 6, mic: true, micThr: -25, snapshot: true, wrongMax: 3 };
+const AL_NAME = { disarmed: 'izklopljen', exit: 'vklaplja se', armed: 'varuje', entry: 'sprožen', alarm: 'SIRENA' };
+const A = { cfg: Object.assign({}, AL_DEF), pins: {}, ready: 0, st: 'disarmed', until: 0, by: '', reason: '', wrong: 0, t: null, beepT: null, sampleT: null,
+  micStream: null, an: null, buf: null, level: -100, hitM: 0, hitS: 0, warm: 0, pad: false, hidden: false, mic: false, lastAlarm: null };
+const alThr = () => 15 * Math.pow(0.73, A.cfg.sens - 1);                 // enako kot WII ALARM
+const alPins = () => Object.values(A.pins || {}).filter(p => p && p.pin);
+const alPinOk = v => alPins().find(p => String(p.pin) === v) || null;
+function alInit() {
+  if (A.inited) return; A.inited = true;
+  db.ref(AL + '/config').on('value', s => { A.cfg = Object.assign({}, AL_DEF, s.val() || {}); A.ready |= 1; alResume(); });
+  db.ref(AL + '/pins').on('value', s => { A.pins = s.val() || {}; A.ready |= 2; alResume(); });
+  setInterval(alTick, 250);
+}
+function alResume() { // po ponovnem zagonu naprave alarm nadaljuje varovanje
+  if (A.ready !== 3 || A.resumed) return; A.resumed = true;
+  try { const v = JSON.parse(store.get('wii_cam_alarm') || 'null'); if (v && v.st === 'armed') { A.by = v.by || ''; alStartMic().finally(() => { alLog('restart', 'Ponovni zagon kamere – varovanje nadaljevano'); alArmed(null); }); } } catch (e) {}
+}
+/* --- zvok --- */
+let AC = null, SIREN = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume().catch(() => {}); return AC; }
+document.addEventListener('pointerdown', () => ac(), true);
+function beep(f = 1800, d = 0.09, v = 0.5) {
+  const a = ac(); if (!a) return;
+  const o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+  o.type = 'square'; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.005); g.gain.setValueAtTime(v, t + d - 0.01); g.gain.linearRampToValueAtTime(0, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.02);
+}
+function stopBeeps() { clearInterval(A.beepT); A.beepT = null; }
+function sirenStart() {
+  const a = ac(); if (!a || SIREN) return;
+  const comp = a.createDynamicsCompressor(); comp.connect(a.destination);
+  const g = a.createGain(); g.gain.value = 1; g.connect(comp);
+  const o1 = a.createOscillator(), o2 = a.createOscillator(); o1.type = 'sawtooth'; o2.type = 'square';
+  const lfo = a.createOscillator(), lg = a.createGain(); lfo.frequency.value = 0.9; lg.gain.value = 450; lfo.connect(lg);
+  o1.frequency.value = 1050; o2.frequency.value = 1060; lg.connect(o1.frequency); lg.connect(o2.frequency);
+  const g2 = a.createGain(); g2.gain.value = 0.35; o2.connect(g2); g2.connect(g); o1.connect(g);
+  o1.start(); o2.start(); lfo.start();
+  SIREN = { stop: () => { [o1, o2, lfo].forEach(o => { try { o.stop(); } catch (e) {} }); g.disconnect(); } };
+  if (navigator.vibrate) navigator.vibrate([1000, 300, 1000, 300, 1000, 300, 1000]);
+}
+function sirenStop() { if (SIREN) { SIREN.stop(); SIREN = null; } if (navigator.vibrate) navigator.vibrate(0); }
+/* --- mikrofon (kamera že teče za snemanje) --- */
+async function alStartMic() {
+  alStopMic(); if (!A.cfg.mic) return;
+  try {
+    A.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    const a = ac(), src = a.createMediaStreamSource(A.micStream);
+    A.an = a.createAnalyser(); A.an.fftSize = 1024; A.buf = new Float32Array(A.an.fftSize); src.connect(A.an);
+  } catch (e) { toast('Mikrofon ni dovoljen – alarm bo uporabljal samo kamero.', 'err'); }
+}
+function alStopMic() { if (A.micStream) A.micStream.getTracks().forEach(t => t.stop()); A.micStream = null; A.an = null; A.level = -100; }
+/* --- dnevnik in stanje (vidno tudi v WII ALARM) --- */
+function alLog(type, detail, snap) {
+  try { const id = db.ref(AL + '/log').push().key, cam = camRec() || {};
+    db.ref(`${AL}/log/${id}`).set({ id, at: nowIso(), type, by: A.by || null, dev: 'Kamera ' + (cam.name || ''), detail: detail || null, snap: snap || null }); } catch (e) {}
+}
+function alPub() {
+  if (!S.camId) return;
+  try {
+    const cam = camRec() || {}, ref = db.ref(`${AL}/devices/cam_${S.camId}`);
+    if (!A.devRef) { A.devRef = ref; ref.child('online').onDisconnect().set(false); }
+    ref.set({ name: 'Kamera ' + (cam.name || ''), state: A.st, online: true, at: nowIso(), lastAlarm: A.lastAlarm || null, cam: !!A.cfg.cam, mic: !!A.micStream });
+    db.ref(`${K}/cams/${S.camId}/alarm`).set(A.st);
+  } catch (e) {}
+}
+function alSet(st, o = {}) {
+  A.st = st; Object.assign(A, o);
+  A.pad = ['entry', 'alarm'].includes(st) || (A.pad && st !== 'disarmed' && st !== 'exit');
+  if (st === 'disarmed') A.wrong = 0;
+  store.set('wii_cam_alarm', JSON.stringify({ st: st === 'disarmed' ? 'disarmed' : 'armed', by: A.by, at: nowIso() }));
+  alPub(); alRender(); renderCamBar();
+  const b = $('albtn'); if (b) { b.className = 'btn sm ' + (st === 'disarmed' ? 'ghost' : 'armbtn'); b.innerHTML = ic(st === 'disarmed' ? 'shieldOff' : 'shieldOn', 'sm') + (st === 'disarmed' ? 'Alarm' : 'Izklopi alarm'); }
+  if (!CM.running && camRec()) renderCamMode();
+}
+function alButton() { ac(); if (A.st === 'disarmed' || A.st === 'armed') alOpenPad(); }
+function alOpenPad() {
+  if (A.st === 'disarmed') {
+    if (!alPins().length) return toast('Administrator še ni nastavil PIN kod (aplikacija WII ALARM › Nastavitve).', 'err');
+    if (!A.cfg.cam && !A.cfg.mic) return toast('V nastavitvah WII ALARM ni vklopljen noben senzor.', 'err');
+  }
+  A.pad = true; alRender();
+}
+async function alArm(name) {
+  const camOk = A.cfg.cam && CM.running;
+  A.by = name; A.pad = false;
+  await alStartMic();
+  if (!camOk && !A.micStream) { alRender(); return toast('Kamera je izklopljena in mikrofona ni – alarm ne bi zaznal ničesar.', 'err'); }
+  alLog('arming', `Vklop na kameri – zakasnitev ${A.cfg.exitDelay} s`);
+  alSet('exit', { until: Date.now() + A.cfg.exitDelay * 1000 });
+  stopBeeps(); A.beepT = setInterval(() => { const left = A.until - Date.now(); beep(left < 3000 ? 2200 : 1600, left < 3000 ? 0.15 : 0.07, 0.35); }, 1000); beep(1600, 0.07, 0.35);
+  clearTimeout(A.t); A.t = setTimeout(() => alArmed('Alarm na kameri je vklopljen'), A.cfg.exitDelay * 1000);
+}
+function alArmed(msg) {
+  stopBeeps(); sirenStop(); clearTimeout(A.t);
+  A.warm = Date.now() + 2500; A.hitM = A.hitS = 0;
+  clearInterval(A.sampleT); A.sampleT = setInterval(alSample, 150);
+  if (msg) alLog('armed', msg);
+  alSet('armed', { until: 0, pad: false });
+  beep(2400, 0.25, 0.4);
+}
+function alSample() {
+  if (A.an) { A.an.getFloatTimeDomainData(A.buf); let s = 0; for (let i = 0; i < A.buf.length; i++) s += A.buf[i] * A.buf[i]; A.level = Math.max(-100, 20 * Math.log10(Math.sqrt(s / A.buf.length) || 1e-6)); }
+  if (A.st !== 'armed' || Date.now() < A.warm) return;
+  if (A.cfg.cam && CM.running) { A.hitM = CM.motion > alThr() && CM.boxes.length ? A.hitM + 1 : 0; if (A.hitM >= 2) return alTrigger('motion', `Zaznano gibanje (${CM.motion.toFixed(1)} %)`); }
+  if (A.an) { A.hitS = A.level > A.cfg.micThr ? A.hitS + 1 : 0; if (A.hitS >= 2) return alTrigger('sound', `Zaznan močan zvok (${A.level.toFixed(0)} dB)`); }
+}
+function alSnap() {
+  if (!A.cfg.snapshot || !CM.cv) return null;
+  try { const c = document.createElement('canvas'); c.width = 320; c.height = Math.round(320 * CM.cv.height / CM.cv.width); c.getContext('2d').drawImage(CM.cv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6); } catch (e) { return null; }
+}
+function alTrigger(kind, detail) {
+  if (A.st !== 'armed') return;
+  alLog(kind, detail, alSnap());
+  if (CM.running && !CM.rec) { CM.lastMotion = Date.now(); startClip(cfgOf(camRec())); }   // alarm vedno posname dogodek
+  else if (CM.rec) CM.rec.labels['Alarm'] = 1;
+  alSet('entry', { until: Date.now() + A.cfg.entryDelay * 1000, reason: kind === 'motion' ? 'Zaznano gibanje' : kind === 'sound' ? 'Zaznan močan zvok' : detail });
+  stopBeeps(); beep(2600, 0.12, 0.6); A.beepT = setInterval(() => beep(2600, 0.12, 0.6), 450);
+  clearTimeout(A.t); A.t = setTimeout(alSiren, A.cfg.entryDelay * 1000);
+}
+function alSiren() {
+  stopBeeps(); A.lastAlarm = nowIso();
+  alLog('alarm', `Sirena – PIN ni bil vnesen v ${A.cfg.entryDelay} s (${A.reason})`, alSnap());
+  alSet('alarm', { until: Date.now() + A.cfg.sirenDur * 1000 });
+  sirenStart();
+  clearTimeout(A.t); A.t = setTimeout(() => { sirenStop(); alLog('siren_end', `Sirena se je ustavila po ${A.cfg.sirenDur} s – alarm ostaja vklopljen.`); alArmed(null); }, A.cfg.sirenDur * 1000);
+}
+function alDisarm(name) {
+  stopBeeps(); sirenStop(); clearTimeout(A.t); clearInterval(A.sampleT);
+  const was = A.st; A.by = name;
+  alLog('disarmed', was === 'alarm' ? 'Izklop med sireno' : was === 'entry' ? 'Izklop po sprožitvi (pravočasno)' : was === 'exit' ? 'Preklic vklopa' : 'Izklop');
+  alStopMic();
+  alSet('disarmed', { until: 0, reason: '', pad: false });
+  toast('Alarm je izklopljen. Kamera snema naprej.', 'ok');
+}
+function alStopAll() { if (A.st !== 'disarmed') { stopBeeps(); sirenStop(); clearTimeout(A.t); clearInterval(A.sampleT); alStopMic(); A.st = 'disarmed'; store.del('wii_cam_alarm'); alPub(); } const o = $('alov'); if (o) o.remove(); }
+function alPadSubmit(v) {
+  const p = alPinOk(v);
+  if (A.st === 'disarmed') { if (!p) return false; alArm(p.name); return true; }
+  if (p) { alDisarm(p.name); return true; }
+  A.wrong++; alLog('wrong_pin', `Napačna PIN koda (${A.wrong}×)`);
+  if (A.st === 'armed' && A.wrong >= A.cfg.wrongMax) { A.wrong = 0; A.pad = false; alTrigger('pin', `${A.cfg.wrongMax}× napačna PIN koda`); }
+  return false;
+}
+/* --- prikaz čez sliko kamere --- */
+function alRender() {
+  let o = $('alov');
+  const show = A.st === 'exit' || A.st === 'entry' || A.st === 'alarm' || A.pad;
+  if (!show) { if (o) o.remove(); return; }
+  if (!o) { o = document.createElement('div'); o.id = 'alov'; document.body.appendChild(o); }
+  o.className = A.st === 'entry' ? 'entry' : A.st === 'alarm' ? 'alarm' : '';
+  const ring = (tot, col) => `<div class="count"><svg viewBox="0 0 200 200"><circle class="bgc" cx="100" cy="100" r="90"/><circle class="fg" id="alfg" cx="100" cy="100" r="90" stroke-dasharray="565" stroke-dashoffset="0" ${col ? `style="stroke:${col}"` : ''}/></svg><span id="alcnt">${tot}</span></div>`;
+  const close = `<button class="btn ghost block" style="margin-top:14px;max-width:340px" onclick="A.pad=false;alRender()">Zapri</button>`;
+  if (A.st === 'exit') o.innerHTML = `${ring(A.cfg.exitDelay)}<div class="big">Zapusti prostor</div><div class="sub">Alarm na kameri se bo vklopil čez nekaj sekund.</div><button class="btn ghost block" style="max-width:340px" onclick="alDisarm(A.by)">${ic('x')}Prekliči vklop</button>`;
+  else if (A.st === 'disarmed') o.innerHTML = `<div class="big">${ic('shieldOn')}Vklop alarma</div><div class="sub">${esc((camRec() || {}).name || '')} · kamera ${A.cfg.cam ? 'zaznava gibanje' : 'ne sproži alarma'}${A.cfg.mic ? ' · mikrofon' : ''}</div>${pinHTML('Vpiši PIN za vklop')}${close}`;
+  else if (A.st === 'armed') o.innerHTML = `<div class="big">${ic('shieldOn')}Varovanje vklopljeno</div><div class="sub">${A.by ? 'vklopil(a) ' + esc(A.by) : ''}</div>${pinHTML('Vpiši PIN za izklop')}${close}`;
+  else if (A.st === 'entry') o.innerHTML = `<div class="big" style="color:#fdba74">${ic('alert')}${esc(A.reason || 'Zaznava')}</div>${ring(A.cfg.entryDelay, 'var(--red)')}${pinHTML('Vpiši PIN, sicer se sproži sirena')}`;
+  else if (A.st === 'alarm') o.innerHTML = `<div class="big" style="font-size:34px">${ic('siren')}ALARM</div><div class="sub" style="color:#fecaca">${esc(A.reason || '')} · sirena še <b id="alsir">${A.cfg.sirenDur}</b> s</div>${pinHTML('Vpiši PIN za izklop')}`;
+  bindPad(alPadSubmit); alTick();
+  if (A.st === 'armed' && A.pad) { clearTimeout(A.padT); A.padT = setTimeout(() => { if (A.st === 'armed' && A.pad) { A.pad = false; alRender(); } }, 20000); }
+}
+function alTick() {
+  if (A.st === 'disarmed' || A.st === 'armed') return;
+  const left = Math.max(0, Math.ceil((A.until - Date.now()) / 1000));
+  const c = $('alcnt'); if (c) c.textContent = left;
+  const fg = $('alfg'); if (fg) { const tot = { exit: A.cfg.exitDelay, entry: A.cfg.entryDelay }[A.st] || 1; fg.style.strokeDashoffset = String(565 * (1 - left / tot)); }
+  const sr = $('alsir'); if (sr) sr.textContent = left;
+}
+let PINBUF = '';
+function pinHTML(title) {
+  PINBUF = '';
+  return `<div class="pin" id="pinbox"><div class="ttl">${esc(title)}</div><div class="dots" id="pdots"></div><div class="pinerr" id="perr"></div>
+    <div class="pad" id="ppad">${['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(k => `<button data-k="${k}">${k}</button>`).join('')}
+      <button class="fn" data-k="C">${ic('backspace')}</button><button data-k="0">0</button><button class="ok" data-k="OK">${ic('check')}</button></div></div>`;
+}
+function bindPad(onSubmit) {
+  const padEl = $('ppad'); if (!padEl) return;
+  const dots = () => { $('pdots').innerHTML = PINBUF.split('').map(() => '<i class="f"></i>').join('') || '<i></i><i></i><i></i><i></i>'; };
+  dots();
+  padEl.addEventListener('pointerdown', e => {
+    const b = e.target.closest('button[data-k]'); if (!b) return;
+    e.preventDefault(); ac(); b.classList.add('pr'); setTimeout(() => b.classList.remove('pr'), 120);
+    const k = b.dataset.k;
+    if (A.st === 'armed' && A.pad) { clearTimeout(A.padT); A.padT = setTimeout(() => { if (A.st === 'armed' && A.pad) { A.pad = false; alRender(); } }, 20000); }
+    if (k === 'C') PINBUF = PINBUF.slice(0, -1);
+    else if (k === 'OK') {
+      if (!PINBUF) return;
+      const ok = onSubmit(PINBUF);
+      if (!ok) { const box = $('pinbox'); if (box) { box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake'); } const er = $('perr'); if (er) er.textContent = 'Napačna PIN koda'; PINBUF = ''; if (navigator.vibrate) navigator.vibrate(200); if ($('pdots')) dots(); }
+      return;
+    } else if (PINBUF.length < 8) { PINBUF += k; if (A.st !== 'entry' && A.st !== 'alarm') beep(1200, 0.04, 0.15); }
+    const er = $('perr'); if (er) er.textContent = '';
+    dots();
   });
 }
 
@@ -683,9 +967,10 @@ function leaveView() { db.ref(K + '/clips').off(); db.ref(K + '/unknown').off();
 function viewCams() {
   const cams = Object.values(S.cams).filter(c => c && c.id).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'sl'));
   $('vbody').innerHTML = (cams.length ? `<div class="cams">${cams.map(c => {
-    const on = isOnline(c), st = !on ? ['off', 'Ni povezave'] : !c.enabled ? ['off', 'Izklopljena'] : c.state === 'rec' ? ['rec', 'Snema'] : ['ok', 'Pripravljena'];
+    const on = isOnline(c), st = !on ? ['off', 'Ni povezave'] : c.state === 'hidden' ? ['rec', 'V ozadju – ne snema'] : !c.enabled ? ['off', 'Izklopljena'] : c.state === 'rec' ? ['rec', 'Snema'] : ['ok', 'Pripravljena'];
+    const al = on && c.alarm && c.alarm !== 'disarmed' ? `<span class="status ${c.alarm === 'alarm' ? 'rec' : 'armed'}" style="margin:0 14px 8px">${ic(c.alarm === 'alarm' ? 'siren' : 'shieldOn', 'sm')}Alarm: ${AL_NAME[c.alarm] || c.alarm}</span>` : '';
     return `<div class="cam"><div class="head"><span class="ic" style="color:${on ? '#86efac' : '#64748b'}">${ic('cctv')}</span><div class="grow"><b>${esc(c.name)}</b><small>${on ? 'na povezavi' : 'zadnjič ' + (c.at ? fmtDT(c.at) : '—')}${c.res ? ' · ' + esc(c.res) : ''}</small></div>
-      <span class="status ${st[0]}"><span class="dot"></span>${st[1]}</span></div>
+      <span class="status ${st[0]}"><span class="dot"></span>${st[1]}</span></div>${al}
       <div style="padding:0 14px 10px"><button class="tgl ${c.enabled ? 'on' : ''}" onclick="toggleCam('${c.id}')"><span>${ic('power', 'sm')} Kamera ${c.enabled ? 'vklopljena' : 'izklopljena'}</span><span class="sw"></span></button></div>
       <div class="acts"><button class="btn" onclick="openLive('${c.id}')" ${on && c.enabled ? '' : 'disabled'}>${ic('eye')}V živo</button><button class="btn ghost" onclick="camSettings('${c.id}')">${ic('settings')}</button></div></div>`;
   }).join('')}</div>` : `<div class="card" style="text-align:center;padding:30px">${ic('cctv')}<h3 style="justify-content:center;margin-top:8px">Ni kamer</h3><div class="muted">Na napravi, ki bo snemala, odpri WII Kamera, se prijavi kot administrator in izberi »Ta naprava naj bo kamera«.</div></div>`)
@@ -861,6 +1146,7 @@ function delPerson(pid) { const p = S.people[pid]; confirmBox(`Izbrišem osebo <
    ZAGON
    ===================================================================== */
 $('app').innerHTML = '<div class="spinner"></div>';
+LOADED = true; boot();
 window.addEventListener('beforeunload', () => { if (LV) closeLive(); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
