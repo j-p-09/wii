@@ -223,6 +223,9 @@ const ICONS = {
   siren: '<path d="M7 18v-6a5 5 0 1 1 10 0v6"/><path d="M5 21a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-1a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2Z"/><path d="M21 12h1M18.5 4.5 18 5M2 12h1M12 2v1M4.9 4.9l.7.7M12 12v6"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/>',
   backspace: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
+  vol: '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  volOff: '<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m22 9-6 6M16 9l6 6"/>',
+  zoom: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'
 };
 const ic = (n, c = '') => `<svg class="ico ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
@@ -260,7 +263,7 @@ function confirmBox(msg, yes, cb) {
   ov.querySelector('#c-yes').onclick = () => { ov.close(); cb(); };
 }
 const euclid = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); };
-const DEF_CFG = { facing: 'environment', sens: 6, record: true, faces: true, pre: 3, post: 5, maxLen: 60, keep: 30 };
+const DEF_CFG = { facing: 'environment', zoom: 1, wideLens: '', audio: true, sens: 6, record: true, faces: true, pre: 3, post: 5, maxLen: 60, keep: 30 };
 const cfgOf = cam => Object.assign({}, DEF_CFG, (cam && cam.cfg) || {});
 const isOnline = cam => !!cam && cam.online && cam.at && (Date.now() - new Date(cam.at).getTime() < 90000);
 
@@ -388,41 +391,123 @@ function onCamsChanged() {
 }
 function applyCamConfig() {
   const c = camRec(); if (!c) return;
-  const cfg = cfgOf(c), key = (c.enabled ? 1 : 0) + '|' + cfg.facing;
+  const cfg = cfgOf(c);
+  // ponovni zagon kamere je potreben le, če se zamenja objektiv ali zvok; povečava se uporabi sproti
+  const key = [c.enabled ? 1 : 0, cfg.facing, cfg.audio ? 1 : 0, cfg.facing === 'environment' && cfg.zoom < 1 ? 'w:' + cfg.wideLens : 'n'].join('|');
   if (key !== lastCfgKey) {
     lastCfgKey = key;
     if (c.enabled) startPipeline(cfg); else stopPipeline('Administrator je izklopil kamero.');
-  }
+  } else if (CM.running) { applyZoom(cfg); if (CM.aDelay) CM.aDelay.delayTime.value = cfg.pre; }
   if (c.enabled && cfg.faces && CM.faceState === 'off') loadFaces();
   renderCamBar();
 }
+const gum = c => navigator.mediaDevices.getUserMedia(c);
+const AUDIO_C = { echoCancellation: false, noiseSuppression: true, autoGainControl: true };
+/* objektivi naprave (imena so znana šele po dovoljenju za kamero) */
+async function listLenses() {
+  try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput').map(d => ({ id: d.deviceId, label: d.label || 'Kamera' })); } catch (e) { return []; }
+}
+const isBack = l => /back|rear|environment|zadnj|world/i.test(l.label);
+/* širokokotni objektiv za 0.5×: izbira administratorja, sicer po imenu, sicer drug zadnji objektiv */
+function pickWide(lenses, mainId, cfg) {
+  if (cfg.wideLens && lenses.some(l => l.id === cfg.wideLens)) return cfg.wideLens;
+  const back = lenses.filter(isBack);
+  const named = back.find(l => /ultra|wide|0[.,]5|širok/i.test(l.label) && l.id !== mainId);
+  if (named) return named.id;
+  const other = back.find(l => l.id !== mainId && !/tele/i.test(l.label));
+  return other ? other.id : null;
+}
+async function openSource(cfg) {
+  // VISOKA ločljivost: pri nizki (640×480) veliko telefonov izreže sredino senzorja → slika izgleda kot 2× povečava
+  const base = { width: { ideal: 1920 }, height: { ideal: 1440 }, frameRate: { ideal: 15, max: 30 } };
+  const audio = cfg.audio ? AUDIO_C : false;
+  const tryGum = async video => { try { return await gum({ video, audio }); } catch (e) { if (audio) { CM.audioErr = true; return await gum({ video, audio: false }); } throw e; } };
+  CM.audioErr = false; CM.wideActive = false;
+  let st = await tryGum(Object.assign({ facingMode: cfg.facing }, base));
+  if (cfg.facing === 'environment' && cfg.zoom < 1) {
+    const t = st.getVideoTracks()[0], caps = t.getCapabilities ? t.getCapabilities() : {};
+    if (!(caps.zoom && caps.zoom.min <= 0.5)) {                      // telefon ne zna 0.5× na glavnem objektivu → širokokotni objektiv
+      const lenses = await listLenses(), wide = pickWide(lenses, (t.getSettings() || {}).deviceId, cfg);
+      if (wide) {
+        st.getTracks().forEach(x => x.stop());
+        try { st = await tryGum(Object.assign({ deviceId: { exact: wide } }, base)); CM.wideActive = true; }
+        catch (e) { st = await tryGum(Object.assign({ facingMode: cfg.facing }, base)); }
+      }
+    }
+  }
+  return st;
+}
+/* povečava: najprej optična/naprave (zoom), kar manjka do 2×, se doda z izrezom */
+async function applyZoom(cfg) {
+  const t = CM.stream && CM.stream.getVideoTracks()[0]; if (!t) return;
+  const caps = t.getCapabilities ? t.getCapabilities() : {};
+  let want = cfg.facing === 'environment' ? cfg.zoom : Math.max(1, cfg.zoom), got = 1, mode;
+  if (CM.wideActive) { want = 1; mode = 'širokokotni objektiv (0.5×)'; }
+  if (caps.zoom) {
+    const z = Math.max(caps.zoom.min, Math.min(caps.zoom.max, want));
+    try { await t.applyConstraints({ advanced: [{ zoom: z }] }); got = z; } catch (e) { got = (t.getSettings() || {}).zoom || 1; }
+  }
+  CM.crop = want > got + 0.01 ? want / got : 1;
+  if (!mode) mode = want < 1 && got > want ? 'najširše, kar ta naprava zmore (0.5× ni na voljo)' : (got !== 1 ? `povečava kamere ${got}×` : 'brez povečave') + (CM.crop > 1 ? ` + izrez ${CM.crop.toFixed(1)}×` : '');
+  const set = t.getSettings ? t.getSettings() : {};
+  db.ref(`${K}/cams/${S.camId}`).update({ zoomInfo: { want: cfg.zoom, mode, native: caps.zoom ? [caps.zoom.min, caps.zoom.max] : null, lens: (CM.lenses || []).find(l => l.id === set.deviceId)?.label || null },
+    res: (set.width || '?') + 'x' + (set.height || '?'), audio: !!CM.audioTrack });
+}
 async function startPipeline(cfg) {
-  stopPipeline();
-  try {
-    CM.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: cfg.facing, width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 15 } }, audio: false });
-  } catch (e) { CM.err = 'Kamera ni dovoljena: ' + (e.message || e.name); renderCamMode(); return; }
+  stopPipeline(null, true);
+  try { CM.stream = await openSource(cfg); }
+  catch (e) { CM.err = 'Kamera ni dovoljena: ' + (e.message || e.name); Object.keys(CM.viewers).forEach(endViewer); renderCamMode(); return; }
   CM.err = null;
-  const v = $('srcvid'); v.srcObject = CM.stream; await v.play().catch(() => {});
+  CM.lenses = await listLenses();
+  db.ref(`${K}/cams/${S.camId}/lenses`).set(CM.lenses.map(l => ({ id: l.id, label: l.label })));
+  const v = $('srcvid'); v.srcObject = new MediaStream(CM.stream.getVideoTracks()); await v.play().catch(() => {});
   await new Promise(r => { if (v.videoWidth) return r(); v.onloadedmetadata = () => r(); setTimeout(r, 1500); });
-  const w = v.videoWidth || 640, h = v.videoHeight || 480;
-  CM.cv = document.createElement('canvas'); CM.cv.width = w; CM.cv.height = h; CM.cx = CM.cv.getContext('2d');
-  CM.small = document.createElement('canvas'); CM.small.width = 80; CM.small.height = Math.round(80 * h / w); CM.sx = CM.small.getContext('2d', { willReadFrequently: true });
+  const vw = v.videoWidth || 640, vh = v.videoHeight || 480, W = 640, H = Math.round(640 * vh / vw / 2) * 2;
+  // izhodna slika 640 px široka (sliko v živo in posnetke pošiljamo pomanjšano); platno ostane isto → gledalci ostanejo povezani
+  if (!CM.cv) { CM.cv = document.createElement('canvas'); CM.cx = CM.cv.getContext('2d'); CM.clean = document.createElement('canvas'); CM.clx = CM.clean.getContext('2d'); }
+  CM.cv.width = CM.clean.width = W; CM.cv.height = CM.clean.height = H;
+  CM.small = document.createElement('canvas'); CM.small.width = 80; CM.small.height = Math.round(80 * H / W); CM.sx = CM.small.getContext('2d', { willReadFrequently: true });
   CM.prev = null; CM.boxes = []; CM.faces = []; CM.buf = [];
-  CM.outStream = CM.cv.captureStream(FPS);
+  if (!CM.outStream) CM.outStream = CM.cv.captureStream(FPS);
+  setupAudio(cfg);
+  await applyZoom(cfg);
   CM.running = true;
   renderCamMode();
   clearInterval(CM.timer); CM.timer = setInterval(frame, 1000 / FPS);
-  db.ref(`${K}/cams/${S.camId}`).update({ state: 'idle', online: true, at: nowIso(), res: w + 'x' + h });
+  db.ref(`${K}/cams/${S.camId}`).update({ state: 'idle', online: true, at: nowIso() });
+  // gledalci, ki so ostali povezani, dobijo nov zvok; alarm dobi nov mikrofon
+  Object.values(CM.viewers).forEach(V => { if (V.aSender) V.aSender.replaceTrack(CM.audioTrack || null).catch(() => {}); });
+  if (A.st !== 'disarmed' && A.micShared) alStartMic();
+  if (cfg.audio && CM.audioErr) toast('Mikrofon ni dovoljen – kamera snema brez zvoka.', 'err');
 }
-function stopPipeline(msg) {
+/* zvok: v živo gre neposredno, za posnetke pa z zamikom (enako kot slika – N s pred gibanjem) */
+function setupAudio(cfg) {
+  teardownAudio();
+  CM.audioTrack = CM.stream.getAudioTracks()[0] || null;
+  if (!CM.audioTrack) return;
+  const a = ac(); if (!a) return;
+  try {
+    CM.aSrc = a.createMediaStreamSource(new MediaStream([CM.audioTrack]));
+    CM.aDelay = a.createDelay(6); CM.aDelay.delayTime.value = cfg.pre;
+    CM.aDest = a.createMediaStreamDestination();
+    CM.aSrc.connect(CM.aDelay); CM.aDelay.connect(CM.aDest);
+    CM.audioDelayed = CM.aDest.stream.getAudioTracks()[0];
+  } catch (e) { CM.audioDelayed = null; }
+}
+function teardownAudio() {
+  try { if (CM.aSrc) CM.aSrc.disconnect(); if (CM.aDelay) CM.aDelay.disconnect(); } catch (e) {}
+  CM.aSrc = CM.aDelay = CM.aDest = CM.audioDelayed = null; CM.audioTrack = null;
+}
+function stopPipeline(msg, keepViewers) {
   CM.running = false; clearInterval(CM.timer); CM.timer = null;
   if (CM.rec) finishClip(true);
   CM.buf.forEach(releaseFrame); CM.buf = [];
+  teardownAudio();
   if (CM.stream) CM.stream.getTracks().forEach(t => t.stop());
   CM.stream = null; $('srcvid').srcObject = null;
-  Object.keys(CM.viewers).forEach(endViewer);
+  if (!keepViewers) Object.keys(CM.viewers).forEach(endViewer);
   if (msg) { CM.offMsg = msg; renderCamMode(); }
-  if (S.camId) db.ref(`${K}/cams/${S.camId}`).update({ state: 'off', at: nowIso() });
+  if (S.camId && !keepViewers) db.ref(`${K}/cams/${S.camId}`).update({ state: 'off', at: nowIso() });
 }
 function stopCamMode(removed) {
   alStopAll();
@@ -439,9 +524,11 @@ function frame() {
   if (!CM.running) return;
   const v = $('srcvid'); if (v.readyState < 2) return;
   const cfg = cfgOf(camRec()), W = CM.cv.width, H = CM.cv.height, x = CM.cx;
-  x.drawImage(v, 0, 0, W, H);
-  detectMotion(v, cfg);
-  if (cfg.faces && CM.faceState === 'ready' && !CM.faceBusy && Date.now() - CM.faceT > 600) runFaces(v, cfg);
+  const vw = v.videoWidth, vh = v.videoHeight, cr = CM.crop || 1, cw = vw / cr, ch = vh / cr;
+  CM.clx.drawImage(v, (vw - cw) / 2, (vh - ch) / 2, cw, ch, 0, 0, W, H);   // čista slika (z izrezom za povečavo)
+  x.drawImage(CM.clean, 0, 0);
+  detectMotion(CM.clean, cfg);
+  if (cfg.faces && CM.faceState === 'ready' && !CM.faceBusy && Date.now() - CM.faceT > 600) runFaces(cfg);
   // oznake
   const now = Date.now(), sc = W / 640;
   x.lineWidth = Math.max(2, 3 * sc); x.font = `bold ${Math.round(15 * sc)}px Segoe UI, Arial, sans-serif`; x.textBaseline = 'top';
@@ -551,16 +638,20 @@ async function captureFrame(cfg) {
   while (CM.buf.length > keep) releaseFrame(CM.buf.shift());
   if (CM.rec && !CM.rec.closing) { f.rc++; CM.rec.queue.push(f); }
 }
-function pickMime() {
-  const c = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
+function pickMime(audio) {
+  const c = audio ? ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm', 'video/mp4'];
   return c.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
 }
 function startClip(cfg) {
   if (!window.MediaRecorder) return;
   const W = CM.cv.width, H = CM.cv.height, rc = document.createElement('canvas'); rc.width = W; rc.height = H;
-  const rx = rc.getContext('2d'), stream = rc.captureStream(FPS), mime = pickMime();
-  let mr; try { mr = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 400000 } : { videoBitsPerSecond: 400000 }); } catch (e) { return; }
-  const R = CM.rec = { mr, rc, rx, stream, chunks: [], queue: [], startedAt: Date.now() - CM.buf.length * 1000 / FPS, closing: false, labels: {}, thumb: null, frames: 0, mime: mr.mimeType || mime || 'video/webm' };
+  const rx = rc.getContext('2d'), vstream = rc.captureStream(FPS);
+  // zvok z enakim zamikom kot slika (samo če zvočni sistem teče, sicer bi bil zvok 3 s pred sliko)
+  const aTrack = cfg.audio && CM.audioDelayed && AC && AC.state === 'running' ? CM.audioDelayed.clone() : null;
+  const stream = new MediaStream(vstream.getVideoTracks().concat(aTrack ? [aTrack] : [])), mime = pickMime(!!aTrack);
+  const opts = { videoBitsPerSecond: 400000, audioBitsPerSecond: 32000 }; if (mime) opts.mimeType = mime;
+  let mr; try { mr = new MediaRecorder(stream, opts); } catch (e) { stream.getTracks().forEach(t => t.stop()); return; }
+  const R = CM.rec = { mr, rc, rx, stream, chunks: [], queue: [], startedAt: Date.now() - CM.buf.length * 1000 / FPS, closing: false, labels: {}, thumb: null, frames: 0, mime: mr.mimeType || mime || 'video/webm', audio: !!aTrack };
   CM.buf.forEach(f => { f.rc++; R.queue.push(f); });                    // posnetek se začne N sekund pred gibanjem
   mr.ondataavailable = e => { if (e.data && e.data.size) R.chunks.push(e.data); };
   mr.onstop = () => uploadClip(R);
@@ -598,7 +689,7 @@ function uploadClip(R) {
     const labels = Object.keys(R.labels);
     const up = {};
     up['clipdata/' + id] = fr.result;
-    up['clips/' + id] = { id, camId: S.camId, camName: cam.name || '', at: new Date(R.startedAt).toISOString(), dur: Math.round(R.dur * 10) / 10, size: blob.size, mime: blob.type, thumb: R.thumb || null, labels: labels.length ? labels : null, pre: cfgOf(cam).pre };
+    up['clips/' + id] = { id, camId: S.camId, camName: cam.name || '', at: new Date(R.startedAt).toISOString(), dur: Math.round(R.dur * 10) / 10, size: blob.size, mime: blob.type, thumb: R.thumb || null, labels: labels.length ? labels : null, pre: cfgOf(cam).pre, audio: R.audio || null };
     db.ref(K).update(up).then(() => { CM.stats.clips++; renderCamBar(); pruneClips(); }).catch(e => toast('Posnetka ni bilo mogoče shraniti: ' + e.message, 'err'));
   };
   fr.readAsDataURL(blob);
@@ -631,11 +722,13 @@ function matchFace(desc) {
   Object.values(S.people || {}).forEach(p => { Object.values((p && p.descs) || {}).forEach(d => { if (!d) return; const dist = euclid(desc, d); if (dist < bd) { bd = dist; best = p; } }); });
   return bd < 0.52 ? best : null;
 }
-async function runFaces(v, cfg) {
+async function runFaces(cfg) {
   CM.faceBusy = true; CM.faceT = Date.now();
+  if (!CM.fsnap) CM.fsnap = document.createElement('canvas');
+  const v = CM.fsnap; v.width = CM.clean.width; v.height = CM.clean.height; v.getContext('2d').drawImage(CM.clean, 0, 0);
   try {
     const res = await faceapi.detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks(true).withFaceDescriptors();
-    const fx = CM.cv.width / (v.videoWidth || CM.cv.width), fy = CM.cv.height / (v.videoHeight || CM.cv.height), until = Date.now() + 1200;
+    const fx = 1, fy = 1, until = Date.now() + 1200;
     CM.faces = (res || []).map(r => {
       const b = r.detection.box, desc = Array.from(r.descriptor), p = matchFace(desc);
       const f = { x: b.x * fx, y: b.y * fy, w: b.width * fx, h: b.height * fy, name: p ? p.name : null, until };
@@ -653,7 +746,7 @@ function saveUnknown(v, b, desc) {
   if (list.some(u => u.desc && euclid(desc, u.desc) < 0.48)) return;      // ta obraz že čaka na poimenovanje
   CM.lastUnknownAt = Date.now();
   const c = document.createElement('canvas'); c.width = c.height = 160;
-  const m = b.width * 0.35, sx = Math.max(0, b.x - m), sy = Math.max(0, b.y - m), s = Math.min(b.width + 2 * m, (v.videoWidth || 640) - sx, (v.videoHeight || 480) - sy);
+  const m = b.width * 0.35, sx = Math.max(0, b.x - m), sy = Math.max(0, b.y - m), s = Math.min(b.width + 2 * m, v.width - sx, v.height - sy);
   c.getContext('2d').drawImage(v, sx, sy, s, s, 0, 0, 160, 160);
   const id = db.ref(K + '/unknown').push().key, cam = camRec() || {};
   db.ref(`${K}/unknown/${id}`).set({ id, at: nowIso(), camId: S.camId, camName: cam.name || '', img: c.toDataURL('image/jpeg', 0.75), desc: desc.map(x => Math.round(x * 10000) / 10000) });
@@ -671,13 +764,17 @@ async function acceptViewer(sid, r) {
   if (!CM.running || !CM.outStream) return ref.update({ status: 'off' });
   if (Object.keys(CM.viewers).length >= 3) return ref.update({ status: 'busy' });
   const pc = new RTCPeerConnection(iceConfig()), V = CM.viewers[sid] = { pc, seen: {}, queue: [], ref };
-  CM.outStream.getVideoTracks().forEach(t => pc.addTrack(t, CM.outStream));
   pc.onicecandidate = e => { if (e.candidate) ref.child('kc').push(e.candidate.toJSON()); };
   pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) endViewer(sid); renderCamBar(); };
   ref.child('vc').on('value', s => { const c = s.val() || {}; Object.keys(c).forEach(k => { if (V.seen[k]) return; V.seen[k] = 1; const ic = new RTCIceCandidate(c[k]); if (pc.remoteDescription) pc.addIceCandidate(ic).catch(() => {}); else V.queue.push(ic); }); });
   try {
     await pc.setRemoteDescription(new RTCSessionDescription(r.offer));
     V.queue.splice(0).forEach(c => pc.addIceCandidate(c).catch(() => {}));
+    // slika in zvok gresta v kanala, ki ju je ponudil gledalec (zvok se ob menjavi objektiva zamenja brez prekinitve)
+    const ls = new MediaStream(CM.outStream.getVideoTracks());
+    CM.outStream.getVideoTracks().forEach(t => pc.addTrack(t, ls));
+    const at = pc.getTransceivers().find(t => t.receiver && t.receiver.track && t.receiver.track.kind === 'audio');
+    if (at) { at.direction = 'sendonly'; V.aSender = at.sender; if (CM.audioTrack) await at.sender.replaceTrack(CM.audioTrack).catch(() => {}); }
     const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
     await ref.update({ answer: { type: ans.type, sdp: ans.sdp }, status: 'live', camAt: nowIso() });
     ref.child('status').onDisconnect().set('end');
@@ -790,12 +887,14 @@ function sirenStop() { if (SIREN) { SIREN.stop(); SIREN = null; } if (navigator.
 async function alStartMic() {
   alStopMic(); if (!A.cfg.mic) return;
   try {
-    A.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+    // če kamera že snema zvok, alarm uporabi isti mikrofon
+    if (CM.audioTrack && CM.audioTrack.readyState === 'live') { A.micStream = new MediaStream([CM.audioTrack]); A.micShared = true; }
+    else { A.micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false }); A.micShared = false; }
     const a = ac(), src = a.createMediaStreamSource(A.micStream);
     A.an = a.createAnalyser(); A.an.fftSize = 1024; A.buf = new Float32Array(A.an.fftSize); src.connect(A.an);
   } catch (e) { toast('Mikrofon ni dovoljen – alarm bo uporabljal samo kamero.', 'err'); }
 }
-function alStopMic() { if (A.micStream) A.micStream.getTracks().forEach(t => t.stop()); A.micStream = null; A.an = null; A.level = -100; }
+function alStopMic() { if (A.micStream && !A.micShared) A.micStream.getTracks().forEach(t => t.stop()); A.micStream = null; A.an = null; A.level = -100; }
 /* --- dnevnik in stanje (vidno tudi v WII ALARM) --- */
 function alLog(type, detail, snap) {
   try { const id = db.ref(AL + '/log').push().key, cam = camRec() || {};
@@ -969,7 +1068,7 @@ function viewCams() {
   $('vbody').innerHTML = (cams.length ? `<div class="cams">${cams.map(c => {
     const on = isOnline(c), st = !on ? ['off', 'Ni povezave'] : c.state === 'hidden' ? ['rec', 'V ozadju – ne snema'] : !c.enabled ? ['off', 'Izklopljena'] : c.state === 'rec' ? ['rec', 'Snema'] : ['ok', 'Pripravljena'];
     const al = on && c.alarm && c.alarm !== 'disarmed' ? `<span class="status ${c.alarm === 'alarm' ? 'rec' : 'armed'}" style="margin:0 14px 8px">${ic(c.alarm === 'alarm' ? 'siren' : 'shieldOn', 'sm')}Alarm: ${AL_NAME[c.alarm] || c.alarm}</span>` : '';
-    return `<div class="cam"><div class="head"><span class="ic" style="color:${on ? '#86efac' : '#64748b'}">${ic('cctv')}</span><div class="grow"><b>${esc(c.name)}</b><small>${on ? 'na povezavi' : 'zadnjič ' + (c.at ? fmtDT(c.at) : '—')}${c.res ? ' · ' + esc(c.res) : ''}</small></div>
+    return `<div class="cam"><div class="head"><span class="ic" style="color:${on ? '#86efac' : '#64748b'}">${ic('cctv')}</span><div class="grow"><b>${esc(c.name)}</b><small>${on ? 'na povezavi' : 'zadnjič ' + (c.at ? fmtDT(c.at) : '—')}${c.res ? ' · ' + esc(c.res) : ''}${c.zoomInfo ? ' · ' + String(c.zoomInfo.want).replace('.', ',') + '×' : ''}${c.audio ? ' · zvok' : ''}</small></div>
       <span class="status ${st[0]}"><span class="dot"></span>${st[1]}</span></div>${al}
       <div style="padding:0 14px 10px"><button class="tgl ${c.enabled ? 'on' : ''}" onclick="toggleCam('${c.id}')"><span>${ic('power', 'sm')} Kamera ${c.enabled ? 'vklopljena' : 'izklopljena'}</span><span class="sw"></span></button></div>
       <div class="acts"><button class="btn" onclick="openLive('${c.id}')" ${on && c.enabled ? '' : 'disabled'}>${ic('eye')}V živo</button><button class="btn ghost" onclick="camSettings('${c.id}')">${ic('settings')}</button></div></div>`;
@@ -980,13 +1079,18 @@ function toggleCam(id) { const c = S.cams[id]; if (c) db.ref(`${K}/cams/${id}/en
 function camSettings(id) {
   const c = S.cams[id]; if (!c) return;
   const ov = openModal(''); let cfg = cfgOf(c);
+  const backLenses = Object.values(c.lenses || {}).filter(l => l && l.id && isBack(l));
   const draw = () => {
     const n = (k, t, min, max, step, unit) => `<div class="tgl" style="cursor:default"><span>${t}</span><div class="num"><button data-n="${k}" data-d="${-step}" data-min="${min}" data-max="${max}">−</button><b>${cfg[k]} ${unit}</b><button data-n="${k}" data-d="${step}" data-min="${min}" data-max="${max}">+</button></div></div>`;
     const t = (k, title, sub) => `<button class="tgl ${cfg[k] ? 'on' : ''}" data-t="${k}"><span>${title}${sub ? `<br><span class="muted" style="font-weight:400;font-size:13px">${sub}</span>` : ''}</span><span class="sw"></span></button>`;
     ov.querySelector('.modal').innerHTML = `<h3>${ic('settings')}Nastavitve kamere</h3>
       <label class="lbl" style="margin-top:10px">Ime</label><input id="cs-n" class="inp" maxlength="30" value="${esc(c.name)}">
       <div class="lbl">Kamera na napravi</div><div class="seg"><button data-f="environment" class="${cfg.facing !== 'user' ? 'on' : ''}">Zadnja</button><button data-f="user" class="${cfg.facing === 'user' ? 'on' : ''}">Sprednja</button></div>
+      <div class="lbl">Povečava</div><div class="seg">${[0.5, 1, 2].map(z => `<button data-z="${z}" class="${cfg.zoom === z ? 'on' : ''}" ${z < 1 && cfg.facing === 'user' ? 'disabled' : ''}>${String(z).replace('.', ',')}×</button>`).join('')}</div>
+      ${c.zoomInfo ? `<div class="muted" style="font-size:12.5px;margin-top:6px">${ic('zoom', 'sm')} Trenutno: ${esc(c.zoomInfo.mode || '')}${c.zoomInfo.lens ? ' · ' + esc(c.zoomInfo.lens) : ''}</div>` : ''}
+      ${cfg.facing === 'environment' && cfg.zoom < 1 && backLenses.length > 1 ? `<div class="lbl">Objektiv za 0,5×</div><select class="inp" id="cs-wl" style="font-size:15px"><option value="">Samodejno</option>${backLenses.map(l => `<option value="${esc(l.id)}" ${cfg.wideLens === l.id ? 'selected' : ''}>${esc(l.label)}</option>`).join('')}</select><div class="muted" style="font-size:12.5px;margin-top:-4px">Če slika pri 0,5× ni širša, izberi drug objektiv.</div>` : ''}
       <div class="card" style="background:var(--card2);margin-top:12px;padding:4px 14px">
+        ${t('audio', 'Zvok', 'Mikrofon naprave – slišiš ga v živo in v posnetkih.')}
         ${t('record', 'Snemaj ob gibanju', 'Posnetek se začne nekaj sekund pred gibanjem.')}
         ${t('faces', 'Prepoznavanje obrazov', 'Poimenovani obrazi se izpišejo nad osebo.')}
         <div class="tgl" style="display:block;cursor:default"><span>Občutljivost gibanja: <b>${cfg.sens} / 10</b></span><input type="range" class="rng" min="1" max="10" value="${cfg.sens}" id="cs-s"></div>
@@ -994,7 +1098,9 @@ function camSettings(id) {
       </div>
       <div class="rowbtns"><button class="btn red sm" id="cs-d">${ic('trash', 'sm')}Odstrani</button><button class="btn ghost sm" id="cs-x">Prekliči</button><button class="btn green sm" id="cs-ok">${ic('check', 'sm')}Shrani</button></div>`;
     ov.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { cfg[b.dataset.t] = !cfg[b.dataset.t]; keepName(draw); });
-    ov.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cfg.facing = b.dataset.f; keepName(draw); });
+    ov.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { cfg.facing = b.dataset.f; if (cfg.facing === 'user' && cfg.zoom < 1) cfg.zoom = 1; keepName(draw); });
+    ov.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { cfg.zoom = +b.dataset.z; keepName(draw); });
+    const wl = ov.querySelector('#cs-wl'); if (wl) wl.onchange = () => { cfg.wideLens = wl.value; };
     ov.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { const k = b.dataset.n; cfg[k] = Math.max(+b.dataset.min, Math.min(+b.dataset.max, cfg[k] + +b.dataset.d)); keepName(draw); });
     ov.querySelector('#cs-s').oninput = e => { cfg.sens = +e.target.value; e.target.previousElementSibling.querySelector('b').textContent = cfg.sens + ' / 10'; };
     ov.querySelector('#cs-x').onclick = () => ov.close();
@@ -1012,15 +1118,21 @@ async function openLive(id) {
   const c = S.cams[id]; if (!c) return;
   closeLive();
   const el = document.createElement('div'); el.className = 'live';
-  el.innerHTML = `<video id="lv-v" autoplay playsinline muted></video><div class="msg" id="lv-m"><div class="spinner sm"></div>Povezujem s kamero …</div>
+  el.innerHTML = `<video id="lv-v" autoplay playsinline></video><div class="msg" id="lv-m"><div class="spinner sm"></div>Povezujem s kamero …</div>
     <div class="bar"><span style="color:#86efac">${ic('cctv')}</span><div class="grow"><b>${esc(c.name)}</b><div class="muted" style="font-size:12px" id="lv-s">povezujem …</div></div>
-    <button class="btn ghost sm" onclick="liveSnap()">${ic('image', 'sm')}Slika</button><button class="btn red sm" onclick="closeLive()">${ic('x', 'sm')}Zapri</button></div>`;
+    <div class="seg" id="lv-z" style="flex:none">${[0.5, 1, 2].map(z => `<button data-z="${z}" class="${cfgOf(c).zoom === z ? 'on' : ''}" ${z < 1 && cfgOf(c).facing === 'user' ? 'disabled' : ''} style="padding:8px 10px">${String(z).replace('.', ',')}×</button>`).join('')}</div>
+    <button class="btn ghost sm" id="lv-snd" onclick="liveSound()">${ic('vol', 'sm')}</button>
+    <button class="btn ghost sm" onclick="liveSnap()">${ic('image', 'sm')}</button><button class="btn red sm" onclick="closeLive()">${ic('x', 'sm')}Zapri</button></div>`;
   document.body.appendChild(el);
   const sid = db.ref(`${K}/live/${id}`).push().key, ref = db.ref(`${K}/live/${id}/${sid}`);
   const pc = new RTCPeerConnection(iceConfig());
   LV = { id, sid, ref, pc, el, seen: {}, queue: [], gotAnswer: false };
   pc.addTransceiver('video', { direction: 'recvonly' });
-  pc.ontrack = e => { const v = $('lv-v'); v.srcObject = e.streams[0] || new MediaStream([e.track]); v.play().catch(() => {}); };
+  pc.addTransceiver('audio', { direction: 'recvonly' });
+  const ms = new MediaStream();
+  pc.ontrack = e => { ms.addTrack(e.track); const v = $('lv-v'); if (v.srcObject !== ms) v.srcObject = ms; livePlay(); };
+  el.querySelector('#lv-z').addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (!b || b.disabled) return;
+    db.ref(`${K}/cams/${id}/cfg/zoom`).set(+b.dataset.z); el.querySelectorAll('#lv-z button').forEach(x => x.classList.toggle('on', x === b)); });
   pc.onicecandidate = e => { if (e.candidate) ref.child('vc').push(e.candidate.toJSON()); };
   pc.onconnectionstatechange = () => {
     if (!LV || LV.pc !== pc) return;
@@ -1040,6 +1152,15 @@ async function openLive(id) {
   ref.child('status').onDisconnect().set('end');
   LV.to = setTimeout(() => { if (LV && LV.sid === sid && pc.connectionState !== 'connected') liveFail('Kamera se ne odziva. Preveri, ali je aplikacija na napravi-kameri odprta.'); }, 20000);
 }
+let LV_SOUND = true;
+function livePlay() {
+  const v = $('lv-v'); if (!v) return;
+  v.muted = !LV_SOUND;
+  v.play().catch(() => { v.muted = true; LV_SOUND = false; v.play().catch(() => {}); liveSndBtn(); });
+  liveSndBtn();
+}
+function liveSound() { LV_SOUND = !LV_SOUND; livePlay(); }
+function liveSndBtn() { const b = $('lv-snd'); if (b) b.innerHTML = ic(LV_SOUND ? 'vol' : 'volOff', 'sm'); }
 function liveFail(msg) { const m = $('lv-m'); if (m) { m.style.display = 'flex'; m.innerHTML = `${ic('alert')}<div>${esc(msg)}</div>`; } const s = $('lv-s'); if (s) s.textContent = 'ni povezave'; }
 function closeLive() {
   if (!LV) return;
@@ -1063,7 +1184,7 @@ function viewClips() {
   list.forEach(c => {
     const d = fmtDay(c.at); if (d !== day) { if (day) html += '</div>'; html += `<div class="daylbl">${d}</div><div class="clips">`; day = d; }
     html += `<button class="clip" onclick="playClip('${c.id}')"><div class="th">${c.thumb ? `<img src="${c.thumb}" alt="">` : ''}<span class="play">${ic('play')}</span><span class="dur">${fmtDur(c.dur)}</span></div>
-      <div class="meta"><b>${esc(c.camName)} · ${fmtT(c.at)}</b><small>${c.pre ? c.pre + ' s pred gibanjem · ' : ''}${Math.round((c.size || 0) / 1024)} kB</small>
+      <div class="meta"><b>${esc(c.camName)} · ${fmtT(c.at)}</b><small>${c.audio ? ic('vol', 'sm') + ' ' : ''}${c.pre ? c.pre + ' s pred gibanjem · ' : ''}${Math.round((c.size || 0) / 1024)} kB</small>
       ${labelsOf(c).length ? `<div class="chips">${labelsOf(c).map(l => `<span class="chip ${l === 'Neznana oseba' ? 'u' : 'p'}">${esc(l)}</span>`).join('')}</div>` : ''}</div></button>`;
   });
   $('vbody').innerHTML = html + '</div>';
@@ -1078,7 +1199,7 @@ function playClip(id) {
   db.ref(`${K}/clipdata/${id}`).once('value').then(s => {
     const data = s.val(), box = ov.querySelector('#pc-box'); if (!box) return;
     if (!data) { box.innerHTML = '<div class="warn">Posnetek ni na voljo.</div>'; return; }
-    box.innerHTML = `<video controls playsinline muted src="${data}"></video>`;
+    box.innerHTML = `<video controls playsinline src="${data}"></video>`;
     const vid = box.querySelector('video');
     // posnetki iz MediaRecorder nimajo zapisane dolžine → izmerimo jo, da drsnik deluje
     vid.addEventListener('loadedmetadata', () => {
