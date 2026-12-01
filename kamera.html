@@ -109,6 +109,15 @@ input,select{font-family:inherit}
 .live .bar .grow{flex:1;min-width:0}
 .live .msg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:var(--muted);font-weight:600;pointer-events:none;text-align:center;padding:20px}
 
+/* vse kamere hkrati */
+.grid{flex:1;min-height:0;display:grid;gap:4px;padding:4px;background:#000}
+.tile{position:relative;background:#0b0d10;border-radius:8px;overflow:hidden;cursor:pointer;min-height:0;min-width:0}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.tile .tmsg{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--muted);font-size:13px;font-weight:600;text-align:center;padding:10px}
+.tile .tlabel{position:absolute;left:8px;bottom:8px;display:flex;gap:6px;align-items:center;background:rgba(0,0,0,.65);padding:4px 9px;border-radius:8px;font-size:13px;font-weight:700}
+.tile .grec{color:#fca5a5;display:inline-flex;align-items:center;gap:4px;font-size:11px}.tile .grec .dot{animation:blink 1s infinite}
+.tile:active{outline:2px solid var(--green)}
+
 /* način kamera */
 body.cammode,body.cammode #app{background:#000}
 .camview{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
@@ -383,7 +392,7 @@ document.addEventListener('visibilitychange', () => {
 
 let lastCfgKey = '';
 function onCamsChanged() {
-  if (S.mode === 'view') renderView();
+  if (S.mode === 'view') { renderView(); gridSync(); }
   if (S.mode !== 'cam') return;
   const c = camRec();
   if (!c) { toast('Administrator je odstranil to kamero.', 'err'); return stopCamMode(true); }
@@ -478,6 +487,7 @@ async function startPipeline(cfg) {
   // gledalci, ki so ostali povezani, dobijo nov zvok; alarm dobi nov mikrofon
   Object.values(CM.viewers).forEach(V => { if (V.aSender) V.aSender.replaceTrack(CM.audioTrack || null).catch(() => {}); });
   if (A.st !== 'disarmed' && A.micShared) alStartMic();
+  db.ref(`${K}/live/${S.camId}`).once('value').then(onLiveRequests);   // zahteve, ki so prišle med zagonom
   if (cfg.audio && CM.audioErr) toast('Mikrofon ni dovoljen – kamera snema brez zvoka.', 'err');
 }
 /* zvok: v živo gre neposredno, za posnetke pa z zamikom (enako kot slika – N s pred gibanjem) */
@@ -761,7 +771,7 @@ function onLiveRequests(snap) {
 }
 async function acceptViewer(sid, r) {
   const ref = db.ref(`${K}/live/${S.camId}/${sid}`);
-  if (!CM.running || !CM.outStream) return ref.update({ status: 'off' });
+  if (!CM.running || !CM.outStream) { const c = camRec(); if (c && c.enabled) return; return ref.update({ status: 'off' }); }   // kamera se še zaganja → odgovori, ko bo pripravljena
   if (Object.keys(CM.viewers).length >= 3) return ref.update({ status: 'busy' });
   const pc = new RTCPeerConnection(iceConfig()), V = CM.viewers[sid] = { pc, seen: {}, queue: [], ref };
   pc.onicecandidate = e => { if (e.candidate) ref.child('kc').push(e.candidate.toJSON()); };
@@ -1060,12 +1070,14 @@ function renderView() {
   $('vmain').scrollTop = scroll;
 }
 function setTab(t) { S.tab = t; renderView(); }
-function leaveView() { db.ref(K + '/clips').off(); db.ref(K + '/unknown').off(); S.admin = null; S.mode = null; renderLogin(); }
+function leaveView() { closeLive(true); closeGrid(); db.ref(K + '/clips').off(); db.ref(K + '/unknown').off(); S.admin = null; S.mode = null; renderLogin(); }
 
 /* ---------- kamere ---------- */
 function viewCams() {
   const cams = Object.values(S.cams).filter(c => c && c.id).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'sl'));
-  $('vbody').innerHTML = (cams.length ? `<div class="cams">${cams.map(c => {
+  const nAct = activeCams().length;
+  $('vbody').innerHTML = (nAct >= 2 ? `<button class="btn green block" style="margin-bottom:12px" onclick="openGrid()">${ic('cctv')}Vse kamere hkrati (${nAct})</button>` : '')
+    + (cams.length ? `<div class="cams">${cams.map(c => {
     const on = isOnline(c), st = !on ? ['off', 'Ni povezave'] : c.state === 'hidden' ? ['rec', 'V ozadju – ne snema'] : !c.enabled ? ['off', 'Izklopljena'] : c.state === 'rec' ? ['rec', 'Snema'] : ['ok', 'Pripravljena'];
     const al = on && c.alarm && c.alarm !== 'disarmed' ? `<span class="status ${c.alarm === 'alarm' ? 'rec' : 'armed'}" style="margin:0 14px 8px">${ic(c.alarm === 'alarm' ? 'siren' : 'shieldOn', 'sm')}Alarm: ${AL_NAME[c.alarm] || c.alarm}</span>` : '';
     return `<div class="cam"><div class="head"><span class="ic" style="color:${on ? '#86efac' : '#64748b'}">${ic('cctv')}</span><div class="grow"><b>${esc(c.name)}</b><small>${on ? 'na povezavi' : 'zadnjič ' + (c.at ? fmtDT(c.at) : '—')}${c.res ? ' · ' + esc(c.res) : ''}${c.zoomInfo ? ' · ' + String(c.zoomInfo.want).replace('.', ',') + '×' : ''}${c.audio ? ' · zvok' : ''}</small></div>
@@ -1113,44 +1125,62 @@ function camSettings(id) {
 }
 
 /* ---------- v živo ---------- */
-let LV = null;
-async function openLive(id) {
-  const c = S.cams[id]; if (!c) return;
-  closeLive();
-  const el = document.createElement('div'); el.className = 'live';
-  el.innerHTML = `<video id="lv-v" autoplay playsinline></video><div class="msg" id="lv-m"><div class="spinner sm"></div>Povezujem s kamero …</div>
-    <div class="bar"><span style="color:#86efac">${ic('cctv')}</span><div class="grow"><b>${esc(c.name)}</b><div class="muted" style="font-size:12px" id="lv-s">povezujem …</div></div>
-    <div class="seg" id="lv-z" style="flex:none">${[0.5, 1, 2].map(z => `<button data-z="${z}" class="${cfgOf(c).zoom === z ? 'on' : ''}" ${z < 1 && cfgOf(c).facing === 'user' ? 'disabled' : ''} style="padding:8px 10px">${String(z).replace('.', ',')}×</button>`).join('')}</div>
-    <button class="btn ghost sm" id="lv-snd" onclick="liveSound()">${ic('vol', 'sm')}</button>
-    <button class="btn ghost sm" onclick="liveSnap()">${ic('image', 'sm')}</button><button class="btn red sm" onclick="closeLive()">${ic('x', 'sm')}Zapri</button></div>`;
-  document.body.appendChild(el);
+const FAIL_MSG = { failed: 'Povezave s kamero ni bilo mogoče vzpostaviti. Če je kamera na drugem omrežju, nastavi TURN strežnik v WIIfon.', busy: 'Kamero si ogleduje že preveč naprav – poskusi pozneje.', off: 'Kamera je izklopljena.', timeout: 'Kamera se ne odziva. Preveri, ali je aplikacija na napravi-kameri odprta.', error: 'Napaka pri povezavi.' };
+/* ena povezava s kamero (WebRTC); zvok samo, kadar je zahtevan (en pogled) */
+function liveConnect(id, video, onState, withAudio) {
   const sid = db.ref(`${K}/live/${id}`).push().key, ref = db.ref(`${K}/live/${id}/${sid}`);
   const pc = new RTCPeerConnection(iceConfig());
-  LV = { id, sid, ref, pc, el, seen: {}, queue: [], gotAnswer: false };
+  const H = { id, sid, ref, pc, seen: {}, queue: [], gotAnswer: false, closed: false, state: 'connecting' };
+  const set = st => { if (H.closed || H.state === st) return; H.state = st; if (st !== 'connecting') clearTimeout(H.to); onState(st); };
   pc.addTransceiver('video', { direction: 'recvonly' });
-  pc.addTransceiver('audio', { direction: 'recvonly' });
+  if (withAudio) pc.addTransceiver('audio', { direction: 'recvonly' });
   const ms = new MediaStream();
-  pc.ontrack = e => { ms.addTrack(e.track); const v = $('lv-v'); if (v.srcObject !== ms) v.srcObject = ms; livePlay(); };
+  pc.ontrack = e => { ms.addTrack(e.track); if (video.srcObject !== ms) video.srcObject = ms; if (H.onTrack) H.onTrack(); else video.play().catch(() => {}); };
+  pc.onicecandidate = e => { if (e.candidate && !H.closed) ref.child('vc').push(e.candidate.toJSON()); };
+  pc.onconnectionstatechange = () => { if (pc.connectionState === 'connected') set('connected'); if (pc.connectionState === 'failed') set('failed'); };
+  ref.child('kc').on('value', s => { const v = s.val() || {}; Object.keys(v).forEach(k => { if (H.seen[k]) return; H.seen[k] = 1; const c = new RTCIceCandidate(v[k]); if (pc.remoteDescription) pc.addIceCandidate(c).catch(() => {}); else H.queue.push(c); }); });
+  ref.on('value', async s => {
+    const v = s.val(); if (H.closed || !v) return;
+    if (v.status === 'busy') return set('busy');
+    if (v.status === 'off') return set('off');
+    if (v.answer && !H.gotAnswer) { H.gotAnswer = true; try { await pc.setRemoteDescription(new RTCSessionDescription(v.answer)); H.queue.splice(0).forEach(c => pc.addIceCandidate(c).catch(() => {})); } catch (e) { set('error'); } }
+  });
+  (async () => {
+    const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+    if (H.closed) return;
+    await ref.set({ status: 'req', at: nowIso(), by: S.admin.name, offer: { type: offer.type, sdp: offer.sdp } });
+    ref.child('status').onDisconnect().set('end');
+  })();
+  H.to = setTimeout(() => { if (H.state === 'connecting') set('timeout'); }, 20000);
+  H.close = () => {
+    if (H.closed) return; H.closed = true; clearTimeout(H.to);
+    try { ref.off(); ref.child('kc').off(); ref.child('status').onDisconnect().cancel(); } catch (e) {}
+    try { pc.close(); } catch (e) {}
+    ref.update({ status: 'end' }); setTimeout(() => ref.remove(), 3000);
+  };
+  return H;
+}
+
+/* --- en pogled (z zvokom) --- */
+let LV = null;
+function openLive(id, fromGrid) {
+  const c = S.cams[id]; if (!c) return;
+  closeLive(true);
+  const el = document.createElement('div'); el.className = 'live';
+  el.innerHTML = `<video id="lv-v" autoplay playsinline></video><div class="msg" id="lv-m"><div class="spinner sm"></div>Povezujem s kamero …</div>
+    <div class="bar">${fromGrid ? `<button class="btn ghost sm" onclick="closeLive()" title="Nazaj na vse kamere">${ic('arrowL', 'sm')}</button>` : `<span style="color:#86efac">${ic('cctv')}</span>`}<div class="grow"><b>${esc(c.name)}</b><div class="muted" style="font-size:12px" id="lv-s">povezujem …</div></div>
+    <div class="seg" id="lv-z" style="flex:none">${[0.5, 1, 2].map(z => `<button data-z="${z}" class="${cfgOf(c).zoom === z ? 'on' : ''}" ${z < 1 && cfgOf(c).facing === 'user' ? 'disabled' : ''} style="padding:8px 10px">${String(z).replace('.', ',')}×</button>`).join('')}</div>
+    <button class="btn ghost sm" id="lv-snd" onclick="liveSound()">${ic('vol', 'sm')}</button>
+    <button class="btn ghost sm" onclick="liveSnap()">${ic('image', 'sm')}</button><button class="btn red sm" onclick="closeLive()">${ic('x', 'sm')}${fromGrid ? '' : 'Zapri'}</button></div>`;
+  document.body.appendChild(el);
   el.querySelector('#lv-z').addEventListener('click', e => { const b = e.target.closest('button[data-z]'); if (!b || b.disabled) return;
     db.ref(`${K}/cams/${id}/cfg/zoom`).set(+b.dataset.z); el.querySelectorAll('#lv-z button').forEach(x => x.classList.toggle('on', x === b)); });
-  pc.onicecandidate = e => { if (e.candidate) ref.child('vc').push(e.candidate.toJSON()); };
-  pc.onconnectionstatechange = () => {
-    if (!LV || LV.pc !== pc) return;
-    const st = pc.connectionState, m = $('lv-m'), s = $('lv-s');
-    if (st === 'connected') { if (m) m.style.display = 'none'; if (s) s.textContent = 'v živo'; clearTimeout(LV.to); }
-    if (st === 'failed') liveFail('Povezave s kamero ni bilo mogoče vzpostaviti. Če je kamera na drugem omrežju, nastavi TURN strežnik v WIIfon.');
-  };
-  ref.child('kc').on('value', s => { const v = s.val() || {}; Object.keys(v).forEach(k => { if (LV.seen[k]) return; LV.seen[k] = 1; const ic2 = new RTCIceCandidate(v[k]); if (pc.remoteDescription) pc.addIceCandidate(ic2).catch(() => {}); else LV.queue.push(ic2); }); });
-  ref.on('value', async s => {
-    const v = s.val(); if (!LV || LV.sid !== sid || !v) return;
-    if (v.status === 'busy') return liveFail('Kamero si že ogledujejo trije – poskusi pozneje.');
-    if (v.status === 'off') return liveFail('Kamera je izklopljena.');
-    if (v.answer && !LV.gotAnswer) { LV.gotAnswer = true; try { await pc.setRemoteDescription(new RTCSessionDescription(v.answer)); LV.queue.splice(0).forEach(c2 => pc.addIceCandidate(c2).catch(() => {})); } catch (e) { liveFail('Napaka pri povezavi.'); } }
-  });
-  const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-  await ref.set({ status: 'req', at: nowIso(), by: S.admin.name, offer: { type: offer.type, sdp: offer.sdp } });
-  ref.child('status').onDisconnect().set('end');
-  LV.to = setTimeout(() => { if (LV && LV.sid === sid && pc.connectionState !== 'connected') liveFail('Kamera se ne odziva. Preveri, ali je aplikacija na napravi-kameri odprta.'); }, 20000);
+  const H = liveConnect(id, $('lv-v'), st => {
+    if (st === 'connected') { $('lv-m').style.display = 'none'; $('lv-s').textContent = 'v živo · zvok ' + (LV_SOUND ? 'vklopljen' : 'izklopljen'); }
+    else liveFail(FAIL_MSG[st] || FAIL_MSG.error);
+  }, true);
+  H.onTrack = livePlay;
+  LV = Object.assign(H, { el, fromGrid: !!fromGrid });
 }
 let LV_SOUND = true;
 function livePlay() {
@@ -1159,16 +1189,71 @@ function livePlay() {
   v.play().catch(() => { v.muted = true; LV_SOUND = false; v.play().catch(() => {}); liveSndBtn(); });
   liveSndBtn();
 }
-function liveSound() { LV_SOUND = !LV_SOUND; livePlay(); }
+function liveSound() { LV_SOUND = !LV_SOUND; livePlay(); const s = $('lv-s'); if (s && LV && LV.state === 'connected') s.textContent = 'v živo · zvok ' + (LV_SOUND ? 'vklopljen' : 'izklopljen'); }
 function liveSndBtn() { const b = $('lv-snd'); if (b) b.innerHTML = ic(LV_SOUND ? 'vol' : 'volOff', 'sm'); }
 function liveFail(msg) { const m = $('lv-m'); if (m) { m.style.display = 'flex'; m.innerHTML = `${ic('alert')}<div>${esc(msg)}</div>`; } const s = $('lv-s'); if (s) s.textContent = 'ni povezave'; }
-function closeLive() {
+function closeLive(silent) {
   if (!LV) return;
-  const L = LV; LV = null; clearTimeout(L.to);
-  try { L.ref.off(); L.ref.child('kc').off(); L.ref.child('status').onDisconnect().cancel(); } catch (e) {}
-  try { L.pc.close(); } catch (e) {}
-  L.ref.update({ status: 'end' }); setTimeout(() => L.ref.remove(), 3000);
-  L.el.remove();
+  const L = LV; LV = null; L.close(); L.el.remove();
+  if (L.fromGrid && !silent) openGrid();                 // nazaj na vse kamere
+}
+
+/* --- vse kamere hkrati (mreža, brez zvoka) --- */
+let GV = null;
+const activeCams = () => Object.values(S.cams).filter(c => c && c.id && c.enabled && isOnline(c) && c.state !== 'hidden').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'sl'));
+function openGrid() {
+  closeGrid();
+  const el = document.createElement('div'); el.className = 'live';
+  el.innerHTML = `<div class="grid" id="gv"></div>
+    <div class="bar"><span style="color:#86efac">${ic('cctv')}</span><div class="grow"><b>Vse kamere</b><div class="muted" style="font-size:12px" id="gv-s"></div></div>
+    <button class="btn red sm" onclick="closeGrid()">${ic('x', 'sm')}Zapri</button></div>`;
+  document.body.appendChild(el);
+  GV = { el, tiles: {} };
+  gridSync();
+  GV.onResize = () => gridLayout(); window.addEventListener('resize', GV.onResize);
+}
+function gridSync() {          // doda nove aktivne kamere, odstrani neaktivne – obstoječe povezave ostanejo
+  if (!GV) return;
+  const act = activeCams(), ids = act.map(c => c.id), box = $('gv');
+  Object.keys(GV.tiles).forEach(id => { if (!ids.includes(id)) { GV.tiles[id].h.close(); GV.tiles[id].el.remove(); delete GV.tiles[id]; } });
+  act.forEach(c => {
+    const T = GV.tiles[c.id];
+    if (T) { T.el.querySelector('.gname').textContent = c.name; T.el.querySelector('.grec').style.display = c.state === 'rec' ? '' : 'none'; return; }
+    const el = document.createElement('div'); el.className = 'tile';
+    el.innerHTML = `<video autoplay playsinline muted></video><div class="tmsg"><div class="spinner sm"></div></div>
+      <div class="tlabel"><span class="gname"></span><span class="grec" style="display:${c.state === 'rec' ? '' : 'none'}"><span class="dot"></span>REC</span></div>`;
+    el.querySelector('.gname').textContent = c.name;
+    el.onclick = () => { closeGrid(); openLive(c.id, true); };          // en pogled z zvokom
+    box.appendChild(el);
+    GV.tiles[c.id] = { el, h: gridConnect(c.id, el) };
+  });
+  if (!act.length) box.innerHTML = `<div class="msg" style="position:static;height:100%">${ic('cameraOff')}<div>Trenutno ni nobene aktivne kamere.</div></div>`;
+  else { const m = box.querySelector(':scope > .msg'); if (m) m.remove(); }
+  const s = $('gv-s'); if (s) s.textContent = `${act.length} ${act.length === 1 ? 'kamera' : act.length === 2 ? 'kameri' : act.length < 5 ? 'kamere' : 'kamer'} · tapni sliko za en pogled z zvokom`;
+  gridLayout();
+}
+function gridConnect(id, el) {
+  const v = el.querySelector('video'), m = el.querySelector('.tmsg');
+  const h = liveConnect(id, v, st => {
+    if (st === 'connected') { m.style.display = 'none'; return; }
+    m.style.display = 'flex'; m.innerHTML = `${ic('alert')}<div>${esc(FAIL_MSG[st] || FAIL_MSG.error)}</div>`;
+    // samodejno ponovno povezovanje, dokler je kamera aktivna
+    setTimeout(() => { const T = GV && GV.tiles[id]; if (T && T.h === h && activeCams().some(c => c.id === id)) { h.close(); m.innerHTML = '<div class="spinner sm"></div>'; T.h = gridConnect(id, el); } }, 6000);
+  }, false);
+  return h;
+}
+function gridLayout() {        // izbere razporeditev, pri kateri so slike (4:3) največje
+  if (!GV) return;
+  const box = $('gv'), n = Object.keys(GV.tiles).length; if (!box || !n) return;
+  const W = box.clientWidth, H = box.clientHeight; let best = 1, bestA = 0;
+  for (let cols = 1; cols <= n; cols++) { const rows = Math.ceil(n / cols), tw = W / cols, th = H / rows, a = Math.min(tw, th * 4 / 3); if (a > bestA) { bestA = a; best = cols; } }
+  box.style.gridTemplateColumns = `repeat(${best}, 1fr)`; box.style.gridTemplateRows = `repeat(${Math.ceil(n / best)}, 1fr)`;
+}
+function closeGrid() {
+  if (!GV) return;
+  Object.values(GV.tiles).forEach(T => T.h.close());
+  window.removeEventListener('resize', GV.onResize);
+  GV.el.remove(); GV = null;
 }
 function liveSnap() {
   const v = $('lv-v'); if (!v || !v.videoWidth) return toast('Slike še ni.', 'err');
@@ -1268,7 +1353,7 @@ function delPerson(pid) { const p = S.people[pid]; confirmBox(`Izbrišem osebo <
    ===================================================================== */
 $('app').innerHTML = '<div class="spinner"></div>';
 LOADED = true; boot();
-window.addEventListener('beforeunload', () => { if (LV) closeLive(); });
+window.addEventListener('beforeunload', () => { if (LV) closeLive(true); closeGrid(); });
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
