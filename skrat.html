@@ -125,6 +125,11 @@ input,select,textarea{font-family:inherit}
 .stars button{min-width:44px;font-size:20px;padding:6px}
 .stars button .ico{width:24px;height:24px}
 .stars button.on{background:#fff0c2;color:#b07400}.stars button.on .ico{fill:#ffd43b}
+.ans-t{font-size:15px;resize:vertical;margin-bottom:6px;min-height:58px}
+.ana{display:flex;align-items:center;gap:10px;font-size:14px}
+.ana .bar{flex:1;height:8px;border-radius:8px;background:var(--soft);overflow:hidden}
+.ana .bar i{display:block;height:100%;border-radius:8px;transition:width .2s}
+.q .chips{display:flex;gap:5px;flex-wrap:wrap}
 .trow{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--soft);font-size:15px}
 .trow:last-child{border-bottom:none}
 .trow .c{white-space:nowrap;font-weight:700}
@@ -287,7 +292,7 @@ function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) 
 /* =====================================================================
    STANJE IN PODATKI
    ===================================================================== */
-const DEF_CFG = { openHour: 17, qGeneral: 3, qVerify: 2, verifyPts: 2 };
+const DEF_CFG = { openHour: 17, qCount: 4, qPts: 3 };
 const S = { ready: {}, employees: {}, tasks: {}, questions: {}, cfg: Object.assign({}, DEF_CFG), user: null, tab: null, date: dkey(), myDays: {}, days: {}, period: 7, booted: false };
 var LOADED = false;
 db.ref(P + '/employees').on('value', s => { S.employees = s.val() || {}; S.ready.emp = 1; boot(); });
@@ -313,6 +318,7 @@ function evalScore(ev) {
 const qArr = ev => Object.values((ev && ev.qs) || {}).filter(Boolean).sort((a, b) => (a.i || 0) - (b.i || 0));
 function ansPts(q) {
   if (q.ans == null) return 0;
+  if (q.kind !== 'present' && typeof q.ans === 'string' && !['da', 'ne', 'delno'].includes(q.ans)) return q.pts * (q.f != null ? q.f : analyze(q.ans, q.kind).f);
   if (q.kind === 'scale') return q.pts * (q.ans / 5);
   if (q.kind === 'verify') return q.ans === 'da' ? q.pts : q.ans === 'delno' ? q.pts / 2 : 0;
   return q.ans === 'da' ? q.pts : 0;                       // yesno, excuse
@@ -504,7 +510,7 @@ function resultCard(k, rec) {
   // zaposleni vidi samo skupne točke dneva (brez razčlenitve)
   return `<div class="card big-score"><div class="star-badge">${ic('star')}</div>
       <div class="n">${fmtP(t.pts)}<small> / ${fmtP(t.max)}</small></div><div class="l">točk · ${fmtLong(k)}</div></div>
-    ${rec.ev && rec.ev.note ? `<div class="warn ok">${ic('info')}<div>${esc(rec.ev.note)}</div></div>` : ''}`;
+`;
 }
 function ansLabel(q) {
   if (q.ans == null) return '–';
@@ -539,12 +545,12 @@ function empDay(k) {
 function renderAdmin() {
   if (!S.user || S.user.role !== 'admin') return;
   const scroll = $('amain') ? $('amain').scrollTop : 0;
-  const tabs = [['eval', 'checkCircle', 'Ocenjevanje'], ['over', 'table', 'Pregled'], ['tasks', 'list', 'Naloge'], ['qs', 'help', 'Vprašanja']];
+  const tabs = [['eval', 'checkCircle', 'Ocenjevanje'], ['over', 'table', 'Pregled'], ['tasks', 'list', 'Naloge'], ['set', 'settings', 'Nastavitve']];
   $('app').innerHTML = header('Administrator · ' + S.user.name) +
     `<div class="main" id="amain"><div class="wrap ${S.tab === 'over' ? 'wide' : ''}">
       <div class="tabs adm">${tabs.map(([k, i, l]) => `<button class="${S.tab === k ? 'on' : ''}" onclick="S.tab='${k}';renderAdmin()">${ic(i)}${l}</button>`).join('')}</div>
       <div id="abody"></div></div></div>`;
-  ({ eval: admEval, over: admOver, tasks: admTasks, qs: admQs })[S.tab]();
+  ({ eval: admEval, over: admOver, tasks: admTasks, set: admSet })[S.tab]();
   $('amain').scrollTop = scroll;
 }
 
@@ -569,24 +575,58 @@ function admEval() {
     }).join('')}`;
 }
 /* vprašanja, ki jih »zastavi računalnik«: preverjanje oddanih nalog + splošna vprašanja iz banke */
+/* VPRAŠANJA SESTAVI RAČUNALNIK – iz oddanega obrazca, izpuščenih nalog, primerjave s prejšnjimi dnevi,
+   časa oddaje … Vsako možno vprašanje dobi pomembnost; izberejo se najpomembnejša (in vsaj eno splošno). */
+const fItems = r => Object.entries((r && r.items) || {}).filter(([, it]) => it).map(([id, it]) => Object.assign({ id, n: (it.d || '').split('').filter(x => x === '1').length }, it));
+const ratioOf = r => { const f = formScore(r); return f.max ? f.pts / f.max : 0; };
 function genQuestions(k, e, r) {
-  const rnd = seeded(k + e.id), nm = firstName(e.name), qs = [];
-  const add = q => qs.push(Object.assign({ i: qs.length, ans: null }, q));
+  const rnd = seeded(k + e.id), nm = firstName(e.name), P = S.cfg.qPts, N = S.cfg.qCount, cand = [];
+  const C = (prio, kind, id, text, gen) => cand.push({ prio: prio + rnd() * 0.6, gen: !!gen, q: { id, kind, pts: P, text } });
+  const prev = []; for (let i = 1; i <= 14; i++) { const kk = addDays(k, -i), rr = (S.days[kk] || {})[e.id]; prev.push({ k: kk, r: rr || null }); }
+  const prevSub = prev.filter(x => x.r && x.r.status === 'submitted');
+  const qs = [];
   if (!r || r.status !== 'submitted') {
-    add({ id: 'present', kind: 'present', pts: 0, text: `${nm} danes ni oddal(a) obrazca. Je bil(a) danes v službi?` });
+    qs.push({ id: 'present', kind: 'present', pts: 0, text: `${nm} danes ni oddal(a) obrazca. Je bil(a) danes prisoten/prisotna?` });
+    const missedBefore = prevSub.length ? prev.slice(0, 3).filter(x => !x.r || x.r.status !== 'submitted').length : 0;   // samo, če je prej že oddajal
+    C(9, 'excuse', 'why', missedBefore >= 2 ? `${nm} obrazca ne oddaja že več dni zapored. Zakaj?` : `Zakaj ${nm} danes ni oddal(a) obrazca? Je imel(a) upravičen razlog?`);
+    C(6, 'open', 'didany', `Je ${nm} danes vseeno opravil(a) kakšne naloge? Katere in kako?`);
   } else {
-    const items = Object.entries(r.items || {}).map(([id, it]) => Object.assign({ id, n: (it.d || '').split('').filter(x => x === '1').length }, it));
-    const done = items.filter(it => it.n > 0), missed = items.filter(it => it.n === 0 && it.type === 'must');
-    // naloge z največ točkami (in dodatne) se preverjajo pogosteje
-    const pool = done.map(it => ({ it, w: it.n * it.pts * (it.type === 'extra' ? 1.6 : 1) * (0.6 + rnd()) })).sort((a, b) => b.w - a.w);
-    let nv = S.cfg.qVerify;
-    if (missed.length && nv > 0) { const m = missed[Math.floor(rnd() * missed.length)]; add({ id: 'x_' + m.id, kind: 'excuse', pts: S.cfg.verifyPts, text: `${nm} ni označil(a) naloge »${m.name}«. Je imel(a) za to upravičen razlog?` }); nv--; }
-    pool.slice(0, nv).forEach(({ it }) => add({ id: 'v_' + it.id, kind: 'verify', pts: S.cfg.verifyPts, text: it.n > 1 ? `Ali je ${nm} res ${it.n}× opravil(a) »${it.name}«?` : `Ali je ${nm} res opravil(a) »${it.name}«?` }));
+    const items = fItems(r), done = items.filter(it => it.n > 0), missed = items.filter(it => it.n === 0 && it.type === 'must');
+    // izpuščene obvezne naloge (in kolikokrat zapored)
+    missed.forEach(it => {
+      let streak = 0; for (const x of prev) { if (!x.r || x.r.status !== 'submitted') break; const p = (x.r.items || {})[it.id]; if (p && (p.d || '').includes('1')) break; streak++; }
+      C(6 + Math.min(streak, 3), 'excuse', 'x_' + it.id, streak >= 2 ? `${nm} že ${streak + 1}. dan zapored ni označil(a) naloge »${it.name}«. Zakaj?` : `${nm} ni označil(a) naloge »${it.name}«. Je imel(a) za to upravičen razlog?`);
+    });
+    // preverjanje označenih (dodatne in polno označene bolj pogosto)
+    done.forEach(it => C(4 + (it.type === 'extra' ? 1 : 0) + (it.n === it.max && it.max > 1 ? 1 : 0) + it.pts / 10, 'verify', 'v_' + it.id,
+      it.n > 1 ? `Ali je ${nm} res ${it.n}× opravil(a) »${it.name}«?` : `Ali je ${nm} res opravil(a) »${it.name}«?`));
+    done.filter(it => it.type === 'extra').forEach(it => C(3.5, 'open', 'e_' + it.id, `${nm} si je sam(a) dodal(a) nalogo »${it.name}«. Kako dobro jo je opravil(a)?`));
+    // primerjava s prejšnjimi dnevi
+    const ratio = ratioOf(r);
+    if (prevSub.length >= 3) {
+      const avg = prevSub.reduce((a, x) => a + ratioOf(x.r), 0) / prevSub.length;
+      if (ratio - avg > 0.25) C(7, 'verify', 'up', `${nm} je danes označil(a) precej več kot običajno (${Math.round(ratio * 100)} % namesto okoli ${Math.round(avg * 100)} %). Je bil(a) res tako priden/pridna?`);
+      if (avg - ratio > 0.25) C(6.5, 'open', 'down', `${nm} je danes naredil(a) manj kot običajno (${Math.round(ratio * 100)} % namesto okoli ${Math.round(avg * 100)} %). Kaj je bilo drugače?`);
+    }
+    if (ratio >= 0.999 && prevSub.slice(0, 3).length === 3 && prevSub.slice(0, 3).every(x => ratioOf(x.r) >= 0.999)) C(7.5, 'verify', 'allmax', `${nm} že nekaj dni zapored označi čisto vse. Je res vse opravil(a)?`);
+    // pozna oddaja
+    const sub = new Date(r.submittedAt || 0);
+    if (sub.getHours() >= 22) C(5, 'open', 'late', `${nm} je obrazec oddal(a) šele ob ${fmtT(r.submittedAt)}. Je naloge opravljal(a) sproti?`);
+    // kakovost ene od opravljenih obveznih nalog
+    const dm = done.filter(it => it.type === 'must');
+    if (dm.length) { const it = dm[Math.floor(rnd() * dm.length)]; C(3, 'open', 'q_' + it.id, `Kako dobro je bila danes opravljena naloga »${it.name}«?`); }
   }
-  const bank = Object.values(S.questions).filter(q => q && q.id && q.active !== false);
-  const pick = bank.map(q => ({ q, w: rnd() })).sort((a, b) => a.w - b.w).slice(0, S.cfg.qGeneral).map(x => x.q);
-  pick.forEach(q => add({ id: 'g_' + q.id, kind: q.kind, pts: q.pts, text: q.text.replace(/\{ime\}/g, nm) }));
-  return qs;
+  // splošna vprašanja (vgrajena)
+  C(2, 'open', 'g_odnos', `Kakšen odnos je imel(a) ${nm} danes do drugih?`, 1);
+  C(2, 'yesno', 'g_ubog', `Je ${nm} danes ubogal(a) in upošteval(a) dogovore?`, 1);
+  C(2, 'open', 'g_sam', `Je ${nm} naloge opravljal(a) sam(a) od sebe ali ga/jo je bilo treba opominjati?`, 1);
+  C(2, 'open', 'g_skrb', `Kako natančno in skrbno je ${nm} danes delal(a)?`, 1);
+  C(2, 'yesno', 'g_pomoc', `Je ${nm} danes komu pomagal(a), ne da bi ga/jo prosili?`, 1);
+  cand.sort((a, b) => b.prio - a.prio);
+  let pick = cand.slice(0, N);
+  if (N >= 3 && !pick.some(c => c.gen)) pick[pick.length - 1] = cand.find(c => c.gen);
+  pick.forEach(c => qs.push(c.q));
+  return qs.map((q, i) => Object.assign({ i, ans: null }, q));
 }
 let EV = null;
 function openEval(k, eid) {
@@ -595,59 +635,181 @@ function openEval(k, eid) {
   let ev = r && r.ev && r.ev.qs ? JSON.parse(JSON.stringify(r.ev)) : null;
   if (!ev) { ev = { qs: {} }; genQuestions(k, e, r).forEach(q => { ev.qs[q.id] = q; }); }
   const ov = openModal('');
-  EV = { k, eid, ev, ov };
+  EV = { k, eid, ev, ov, edit: null };
   ov.onclose = () => { EV = null; renderAdmin(); };
   drawEval();
 }
 function refreshEvalModal() { if (EV && EV.ov && document.body.contains(EV.ov)) { /* odprt obrazec ocene se med urejanjem ne prerisuje */ } }
+/* =====================================================================
+   ANALIZA KOMENTARJA – računalnik iz besedila izračuna, koliko točk prinese odgovor
+   (pozitivne/negativne besede, zanikanje, krepitve, delni odgovori, da/ne)
+   ===================================================================== */
+const norm = t => t.toLowerCase().replace(/[čć]/g, 'c').replace(/š/g, 's').replace(/ž/g, 'z').replace(/đ/g, 'd');
+// [koren besede, utež] – ujema se začetek besede
+const LEX_POS = [['odlicn', 2], ['izjemn', 2], ['fantast', 2], ['super', 2], ['perfekt', 2], ['popoln', 1.6], ['brezhibn', 2], ['vzorn', 2], ['zgled', 1.6], ['pohval', 1.6], ['ponosn', 1.6], ['bravo', 1.8],
+  ['pridn', 1.5], ['lep', 1], ['dobr', 1], ['krasn', 1.5], ['vredu', .8], ['okej', .7], ['ok', .6], ['urejen', 1.1], ['pospravil', 1], ['pospravl', .9], ['cist', 1], ['tocn', 1], ['natancn', 1.1], ['vestn', 1.2], ['skrbn', 1.2],
+  ['hitr', .7], ['hitro', .7], ['samoiniciativ', 1.6], ['samostojn', 1.3], ['sam od sebe', 1.5], ['sama od sebe', 1.5], ['brez pomoci', 1.2], ['pomag', 1], ['prijaz', 1], ['vljud', 1], ['potrpezlj', 1], ['trud', 1], ['potrudil', 1.2], ['zavzet', 1.2], ['vesel', .8],
+  ['opravil', .9], ['naredil', .9], ['koncal', .8], ['dokoncal', 1], ['upostev', 1], ['ubog', 1], ['poslusn', 1.1], ['zanesljiv', 1.3], ['brez tezav', 1.2], ['ni bilo tezav', 1.3], ['vse', .5], ['vedno', .6], ['seveda', 1.2], ['drzi', 1], ['res je', 1.2], ['zadovolj', 1.2], ['napredek', 1.2], ['izboljs', 1.1], ['uspel', 1]];
+const LEX_NEG = [['slab', 1.5], ['grozn', 2], ['katastrof', 2], ['beda', 1.6], ['nered', 1.5], ['neurejen', 1.5], ['umazan', 1.5], ['packarij', 1.5], ['len', 1.4], ['lenu', 1.4], ['povrsn', 1.2], ['polovicar', 1.2], ['nepridn', 1.6],
+  ['zamud', 1], ['zamudil', 1], ['pozab', 1], ['opomin', 1], ['opominja', 1], ['kreg', 1], ['jamra', 1], ['godrnja', 1], ['tezav', .8], ['problem', .9], ['nagajal', 1.3], ['kricl', 1], ['kreg', 1], ['jokal', .6], ['trmast', 1.2], ['trma', 1.2],
+  ['nevljud', 1.4], ['neprijaz', 1.4], ['nesramn', 1.8], ['lagal', 2], ['laz', 1.8], ['goljuf', 2], ['zlagal', 2], ['izmika', 1.3], ['izgovor', 1], ['noce', 1.2], ['ni hotel', 1.4], ['ni hotela', 1.4], ['razbil', 1.3], ['pokvaril', 1.3],
+  ['nikoli', 1.5], ['nic', 1], ['neuspes', 1.2], ['razocar', 1.6], ['jezn', 1], ['nezadovolj', 1.5], ['ni naredil', 1.6], ['ni opravil', 1.6], ['ni pospravil', 1.6], ['ni koncal', 1.4], ['ni res', 1.6], ['ni dalo', 1.5], ['ni ljubilo', 1.5], ['ni upostev', 1.5], ['ni ubogal', 1.5]];
+const NEUTRAL = ['nic posebnega', 'nic hudega', 'kot vedno', 'kot ponavadi'];
+const PARTIAL = [['delno', .5], ['samo enkrat', .5], ['samo enkat', .5], ['le enkrat', .5], ['samo', .65], ['le ', .7], ['pol ', .5], ['napol', .5], ['bolj ali manj', .55], ['vecinoma', .7], ['skoraj', .7], ['srednje', .5], ['solidno', .65], ['lahko bi bolje', .4], ['bi lahko bolje', .4], ['malo', .55], ['nekaj', .55], ['deloma', .5], ['ne cisto', .45], ['ne povsem', .45]];
+const NEGATORS = ['ni', 'ne', 'nic', 'nikakor', 'brez', 'nisem', 'nismo', 'niti', 'noben', 'nobene'];
+const BOOST = ['zelo', 'res', 'izjemno', 'prav', 'cisto', 'popolnoma', 'cel', 'resnicno', 'super', 'zares', 'kar'];
+const YES = ['da', 'ja', 'jap', 'seveda', 'drzi', 'res', 'vsekakor', 'tocno'], NO = ['ne', 'nope', 'nikakor', 'ni', 'nisem', 'niti'];
+function analyze(text, kind) {
+  const raw = (text || '').trim();
+  // »ni ga bilo treba opominjati« → »ni opominjati« (zanikanje naslednje besede)
+  const t = (' ' + norm(raw).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ') + ' ').replace(/ ni (ga |je |jo |jih )?bilo (treba|potrebno|potreba) /g, ' ni ');
+  const words = t.trim().split(' ').filter(Boolean);
+  const out = { f: null, pos: [], neg: [], part: [], clear: false, empty: !raw };
+  if (!raw) return out;
+  let score = 0, hits = 0, partial = null;
+  // fraze z več besedami najprej (»ni naredil«, »brez težav«)
+  const used = new Set();
+  const phrase = (list, sign, bag) => list.filter(([p]) => p.includes(' ')).forEach(([p, w]) => { const i = t.indexOf(' ' + p + ' ') >= 0 ? t.indexOf(' ' + p + ' ') : t.indexOf(' ' + p); if (i >= 0) { score += sign * w; hits++; bag.push(p); p.trim().split(' ').forEach(x => used.add(x)); } });
+  NEUTRAL.forEach(p => { if (t.includes(' ' + p + ' ')) p.split(' ').forEach(x => used.add(x)); });
+  phrase(LEX_NEG, -1, out.neg); phrase(LEX_POS, 1, out.pos);
+  PARTIAL.forEach(([p, v]) => { if (t.includes(' ' + p.trim() + ' ') && (partial === null || v < partial)) { partial = v; out.part.push(p.trim()); } });
+  let lastHit = -1;   // zanikanje velja le do prve obarvane besede
+  words.forEach((w, i) => {
+    if (used.has(w)) return;
+    // »ni bil ravno priden«: ni/ne do 3 besede nazaj, »brez« samo tik pred besedo
+    const nj = [i - 1, i - 2, i - 3].find(j => j >= 0 && NEGATORS.includes(words[j]) && j > lastHit && (words[j] !== 'brez' || j === i - 1)), neg = nj !== undefined;
+    const boost = i > 0 && BOOST.includes(words[i - 1]) ? 1.5 : 1;
+    const P = LEX_POS.find(([p]) => !p.includes(' ') && w.startsWith(p) && !(p === 'len' && w.startsWith('lep')));
+    const N = LEX_NEG.find(([p]) => !p.includes(' ') && w.startsWith(p) && !(p === 'len' && !/^len[aiouye]?$|^lenu|^lenob/.test(w)));
+    if (N && !(P && P[0].length > N[0].length)) { const v = N[1] * boost; if (neg) { score += v * .8; out.pos.push(words[nj] + ' ' + w); } else { score -= v; out.neg.push(w); } hits++; lastHit = i; }
+    else if (P) { const v = P[1] * boost; if (neg) { score -= v; out.neg.push(words[nj] + ' ' + w); } else { score += v; out.pos.push(w); } hits++; lastHit = i; }
+  });
+  // da/ne na začetku odgovora pri vprašanjih, ki zahtevajo potrditev
+  const yn = kind === 'verify' || kind === 'excuse' || kind === 'yesno';
+  const first = words[0];
+  if (yn && YES.includes(first)) { score += 1.6; hits++; out.pos.unshift(first); }
+  else if (yn && NO.includes(first) && !(words[1] && LEX_NEG.some(([p]) => words[1].startsWith(p)))) { score -= 1.6; hits++; out.neg.unshift(first); }
+  let f = 0.5 + 0.5 * Math.tanh(score / 2.4);
+  if (partial !== null) f = !hits ? partial : f > partial ? (f + partial) / 2 : f;
+  out.clear = hits > 0 || partial !== null;
+  out.f = Math.round((out.clear ? f : 0.5) * 20) / 20;
+  return out;
+}
+function analysisHTML(q) {
+  const a = analyze(q.ans, q.kind);
+  if (a.empty) return `<div class="ana muted">Napiši komentar – računalnik ga bo ocenil.</div>`;
+  const chips = [...a.pos.map(w => `<span class="chip ok">+ ${esc(w)}</span>`), ...a.neg.map(w => `<span class="chip red">− ${esc(w)}</span>`), ...a.part.map(w => `<span class="chip yel">~ ${esc(w)}</span>`)].slice(0, 8).join('');
+  return `<div class="ana"><div class="bar"><i style="width:${a.f * 100}%;background:${a.f >= .7 ? 'var(--green)' : a.f >= .4 ? 'var(--gold)' : 'var(--red)'}"></i></div>
+    <b>${fmtP(q.pts * a.f)} / ${fmtP(q.pts)} t</b></div>
+    <div class="chips" style="margin-top:6px">${chips || ''}${a.clear ? '' : '<span class="chip">ni jasno – napiši bolj natančno (štejem polovico)</span>'}</div>`;
+}
+
 function drawEval() {
   const { k, eid, ev, ov } = EV, e = S.employees[eid], r = (S.days[k] || {})[eid] || null;
   const f = r && r.status === 'submitted' ? formScore(r) : null;
   const items = r && r.status === 'submitted' ? Object.values(r.items || {}).filter(Boolean) : [];
   const qs = qArr(ev), present = ev.qs.present, absent = present && present.ans === 'ne';
-  const sc = absent ? null : evalScore({ qs: Object.fromEntries(qs.filter(q => q.kind !== 'present').map(q => [q.id, q])) });
-  const answer = q => {
-    if (q.kind === 'scale') return `<div class="ans stars">${[1, 2, 3, 4, 5].map(v => `<button data-q="${q.id}" data-v="${v}" class="${q.ans != null && v <= q.ans ? 'on' : ''}">${ic('star')}</button>`).join('')}</div>`;
-    const opts = q.kind === 'verify' ? [['da', 'Da', ''], ['delno', 'Delno', 'mid'], ['ne', 'Ne', 'no']] : [['da', 'Da', ''], ['ne', 'Ne', 'no']];
-    return `<div class="ans">${opts.map(([v, l, c]) => `<button data-q="${q.id}" data-v="${v}" class="${c} ${q.ans === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  };
-  const kindL = { verify: ['v', 'preverjanje'], excuse: ['v', 'preverjanje'], present: ['v', 'prisotnost'], scale: ['', 'ocena 1–5'], yesno: ['', 'da / ne'] };
+  const kindL = { verify: ['v', 'preverjanje'], excuse: ['v', 'preverjanje'], present: ['v', 'prisotnost'], scale: ['', 'opisno'], open: ['', 'opisno'], yesno: ['', 'da / ne'] };
   const shown = absent ? qs.filter(q => q.kind === 'present') : qs;
+  const answer = q => q.kind === 'present'
+    ? `<div class="ans">${[['da', 'Da', ''], ['ne', 'Ne', 'no']].map(([v, l, c]) => `<button data-q="${q.id}" data-v="${v}" class="${c} ${q.ans === v ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    : `<textarea class="inp ans-t" data-t="${q.id}" rows="2" placeholder="${q.kind === 'scale' || q.kind === 'open' ? 'Opiši s svojimi besedami …' : 'Da / ne in zakaj …'}">${esc(q.ans || '')}</textarea><div id="ana-${q.id}">${analysisHTML(q)}</div>`;
   ov.querySelector('.modal').innerHTML = `<h3>${ic('user')}${esc(e.name)}</h3><div class="muted">${fmtLong(k)}</div>
-    <div class="sect">${ic('list', 'sm')}Obrazec</div>
-    <div class="card" style="background:var(--soft);box-shadow:none">${f ? items.map(it => { const d = (it.d || '').split(''); return `<div class="trow"><span><span class="minic">${d.map(x => `<i class="${x === '1' ? 'on' : ''}"></i>`).join('')}</span>${esc(it.name)}${it.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</span><span class="c">${fmtP(d.filter(x => x === '1').length * it.pts)} / ${fmtP(it.max * it.pts)}</span></div>`; }).join('') + `<div class="trow" style="font-weight:900"><span>Skupaj obrazec</span><span class="c">${fmtP(f.pts)} / ${fmtP(f.max)}</span></div>` : `<div class="muted">${r ? 'Obrazec je ostal neoddan (osnutek) – točke iz obrazca: 0.' : 'Obrazec ni bil oddan.'}</div>`}</div>
-    <div class="sect">${ic('help', 'sm')}Vprašanja za oceno</div>
+    <div class="sect" style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">${ic('list', 'sm')}Obrazec${r && r.editedBy ? ' <span class="chip blue" style="text-transform:none;letter-spacing:0">uredil(a) ' + esc(r.editedBy) + '</span>' : ''}</span>${EV.edit ? '' : `<button class="btn ghost sm" id="ef-open" style="text-transform:none;letter-spacing:0">${ic('edit', 'sm')}Uredi</button>`}</div>
+    ${EV.edit ? editFormHTML() : `<div class="card" style="background:var(--soft);box-shadow:none">${f ? items.map(it => { const d = (it.d || '').split(''); return `<div class="trow"><span><span class="minic">${d.map(x => `<i class="${x === '1' ? 'on' : ''}"></i>`).join('')}</span>${esc(it.name)}${it.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</span><span class="c">${fmtP(d.filter(x => x === '1').length * it.pts)} / ${fmtP(it.max * it.pts)}</span></div>`; }).join('') + `<div class="trow" style="font-weight:900"><span>Skupaj obrazec</span><span class="c">${fmtP(f.pts)} / ${fmtP(f.max)}</span></div>` : `<div class="muted">${r ? 'Obrazec je ostal neoddan (osnutek) – točke iz obrazca: 0.' : 'Obrazec ni bil oddan.'}</div>`}</div>`}
+    <div class="sect">${ic('edit', 'sm')}Komentarji</div>
+    <div class="warn info" style="margin-bottom:8px">${ic('info')}<div>Na vsako vprašanje odgovori s svojimi besedami. Računalnik komentar analizira in sam izračuna točke. Zaposleni komentarjev ne vidi – po objavi vidi samo skupne točke.</div></div>
     <div class="card" style="padding:4px 14px">${shown.map(q => `<div class="q"><div class="qt"><span style="flex:1">${esc(q.text)}</span><span class="kind ${kindL[q.kind][0]}">${kindL[q.kind][1]}${q.pts ? ' · ' + fmtP(q.pts) + ' t' : ''}</span></div>${answer(q)}</div>`).join('')}
       ${!shown.length ? '<div class="muted" style="padding:12px 0">Ni vprašanj – dodaj jih v zavihku Vprašanja.</div>' : ''}</div>
-    ${absent ? '' : `<label class="lbl">Komentar za zaposlenega (neobvezno)</label><textarea id="ev-note" class="inp" rows="2" style="font-size:15px;resize:vertical">${esc(ev.note || '')}</textarea>`}
-    <div class="card" style="background:var(--dgreen);color:#fff;display:flex;justify-content:space-between;font-weight:800;font-size:17px">${absent ? '<span>Odsoten – dan se ne točkuje</span>' : `<span>Vprašanja: ${fmtP(sc.pts)} / ${fmtP(sc.max)}</span><span>Skupaj: ${fmtP((f ? f.pts : 0) + sc.pts)} / ${fmtP((f ? f.max : mustMax()) + sc.max)}</span>`}</div>
+    <div class="card" id="ev-tot" style="background:var(--dgreen);color:#fff;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800;font-size:17px"></div>
     ${r && r.published ? `<div class="warn ok">${ic('eye')}<div>Rezultat je objavljen ${r.publishedAt ? 'ob ' + fmtT(r.publishedAt) : ''}. Če ga spremeniš, se spremeni tudi zaposlenemu.</div></div>` : ''}
     <div class="rowbtns"><button class="btn ghost sm" id="ev-x">Zapri</button><button class="btn sm" id="ev-s">${ic('check', 'sm')}Shrani</button>
       ${r && r.published ? `<button class="btn red sm" id="ev-u">${ic('eyeOff', 'sm')}Skrij</button>` : `<button class="btn gold sm" id="ev-p">${ic('send', 'sm')}Shrani in objavi</button>`}</div>`;
   const m = ov.querySelector('.modal');
+  const updTot = () => {
+    const el = m.querySelector('#ev-tot'); if (!el) return;
+    if (absent) { el.innerHTML = '<span>Odsoten – dan se ne točkuje</span>'; return; }
+    const sc = evalScore({ qs: Object.fromEntries(qArr(ev).filter(q => q.kind !== 'present').map(q => [q.id, q])) });
+    el.innerHTML = `<span>Komentarji: ${fmtP(sc.pts)} / ${fmtP(sc.max)}</span><span>Skupaj: ${fmtP((f ? f.pts : 0) + sc.pts)} / ${fmtP((f ? f.max : mustMax()) + sc.max)}</span>`;
+  };
+  updTot();
+  // tipkanje: analiza sproti, brez prerisovanja (polje ne izgubi fokusa)
+  m.querySelectorAll('.ans-t').forEach(ta => ta.oninput = () => {
+    const q = ev.qs[ta.dataset.t]; if (!q) return;
+    const v = ta.value; q.ans = v.trim() ? v : null; q.f = q.ans ? analyze(v, q.kind).f : null;
+    m.querySelector('#ana-' + q.id).innerHTML = analysisHTML(q); updTot();
+  });
   m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     const q = ev.qs[b.dataset.q]; if (!q) return;
-    const v = q.kind === 'scale' ? +b.dataset.v : b.dataset.v;
-    q.ans = q.ans === v ? null : v;
-    const n = m.querySelector('#ev-note'); if (n) ev.note = n.value;
+    q.ans = q.ans === b.dataset.v ? null : b.dataset.v;
     const y = m.scrollTop; drawEval(); EV.ov.querySelector('.modal').scrollTop = y;
   });
+  bindEditForm(m);
   m.querySelector('#ev-x').onclick = () => ov.close();
   m.querySelector('#ev-s').onclick = () => saveEval(false);
   const p = m.querySelector('#ev-p'); if (p) p.onclick = () => saveEval(true);
   const u = m.querySelector('#ev-u'); if (u) u.onclick = () => dayRef(k, eid).update({ published: false, publishedAt: null }).then(() => { toast('Rezultat je skrit zaposlenemu.', 'ok'); ov.close(); });
 }
+/* administrator ureja obrazec zaposlenega (tudi po oddaji) */
+function editFormHTML() {
+  const E = EV.edit, ids = Object.keys(E.items);
+  const rows = ids.map(id => { const it = E.items[id], d = it.d.split('');
+    return `<div class="task"><div class="tn"><b>${esc(it.name)}${it.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</b><small>${fmtP(it.pts)} t na izvedbo</small></div>
+      <div class="circles">${d.map((x, i) => `<button class="circ ${x === '1' ? 'on' : ''}" data-ec="${id}" data-i="${i}">${ic('check')}</button>`).join('')}</div>
+      ${it.type === 'extra' ? `<button class="rmb" data-er="${id}" title="Odstrani">${ic('x', 'sm')}</button>` : ''}</div>`; }).join('');
+  const more = taskList('extra').filter(t => !E.items[t.id]);
+  let pts = 0, max = 0; ids.forEach(id => { const it = E.items[id]; pts += it.d.split('').filter(x => x === '1').length * it.pts; max += it.max * it.pts; });
+  return `<div class="card" style="border:2px solid var(--green)">${rows || '<div class="muted">Ni nalog.</div>'}
+    ${more.length ? `<div class="lbl" style="margin-top:10px">Dodaj dodatno nalogo</div><div class="chips" style="display:flex;gap:6px;flex-wrap:wrap">${more.map(t => `<button class="chip" data-ea="${t.id}" style="padding:7px 11px;font-size:13.5px">${ic('plus', 'sm')}${esc(t.name)}</button>`).join('')}</div>` : ''}
+    <div class="trow" style="font-weight:900;margin-top:8px"><span>Skupaj obrazec</span><span class="c">${fmtP(pts)} / ${fmtP(max)}</span></div>
+    ${E.wasSubmitted ? '' : '<div class="warn" style="margin:8px 0 0">' + ic('info') + '<div>Obrazec ni bil oddan – ob shranjevanju bo označen kot oddan.</div></div>'}
+    <div class="rowbtns"><button class="btn ghost sm" id="ef-x">Prekliči</button><button class="btn sm" id="ef-s">${ic('check', 'sm')}Shrani obrazec</button></div></div>`;
+}
+function startEditForm() {
+  const { k, eid } = EV, r = (S.days[k] || {})[eid] || null, items = {};
+  const snap = t => ({ d: '', name: t.name, pts: t.pts, max: t.max, type: t.type });
+  if (r && r.status === 'submitted') Object.entries(r.items || {}).forEach(([id, it]) => { if (it) items[id] = Object.assign({}, it); });
+  else {   // neoddan: obvezne naloge + dodatne iz osnutka
+    taskList('must').forEach(t => { items[t.id] = snap(t); });
+    Object.entries((r && r.items) || {}).forEach(([id, it]) => { const t = S.tasks[id]; if (t && it) { items[id] = items[id] || snap(t); items[id].d = it.d || ''; } });
+  }
+  Object.values(items).forEach(it => { it.d = (it.d || '').padEnd(it.max, '0').slice(0, it.max); });
+  EV.edit = { items, wasSubmitted: !!(r && r.status === 'submitted') };
+  redrawEval();
+}
+function redrawEval() { const y = EV.ov.querySelector('.modal').scrollTop; drawEval(); EV.ov.querySelector('.modal').scrollTop = y; }
+function bindEditForm(m) {
+  const o = m.querySelector('#ef-open'); if (o) o.onclick = startEditForm;
+  if (!EV.edit) return;
+  const E = EV.edit;
+  m.querySelectorAll('[data-ec]').forEach(b => b.onclick = () => { const it = E.items[b.dataset.ec], d = it.d.split(''), i = +b.dataset.i; d[i] = d[i] === '1' ? '0' : '1'; it.d = d.join(''); redrawEval(); });
+  m.querySelectorAll('[data-er]').forEach(b => b.onclick = () => { delete E.items[b.dataset.er]; redrawEval(); });
+  m.querySelectorAll('[data-ea]').forEach(b => b.onclick = () => { const t = S.tasks[b.dataset.ea]; E.items[t.id] = { d: '0'.repeat(t.max), name: t.name, pts: t.pts, max: t.max, type: t.type, added: true }; redrawEval(); });
+  m.querySelector('#ef-x').onclick = () => { EV.edit = null; redrawEval(); };
+  m.querySelector('#ef-s').onclick = () => {
+    const { k, eid, ev } = EV, r = (S.days[k] || {})[eid] || {}, e = S.employees[eid];
+    let pts = 0, max = 0; Object.values(E.items).forEach(it => { pts += it.d.split('').filter(x => x === '1').length * it.pts; max += it.max * it.pts; });
+    const rec = Object.assign({}, r, { items: E.items, status: 'submitted', submittedAt: r.submittedAt || nowIso(), formPts: pts, formMax: max, editedBy: S.user.name, editedAt: nowIso(), name: e.name });
+    const up = { items: E.items, status: 'submitted', submittedAt: rec.submittedAt, formPts: pts, formMax: max, editedBy: S.user.name, editedAt: rec.editedAt, name: e.name };
+    // če na vprašanja še ni odgovorov, jih računalnik sestavi znova glede na popravljen obrazec
+    if (!qArr(ev).some(q => q.ans != null && q.kind !== 'present') ) { EV.ev = { qs: {} }; genQuestions(k, e, rec).forEach(q => { EV.ev.qs[q.id] = q; }); }
+    dayRef(k, eid).update(up).then(() => {
+      if (!S.days[k]) S.days[k] = {}; S.days[k][eid] = Object.assign(rec, { ev: (S.days[k][eid] || {}).ev });
+      EV.edit = null; toast('Obrazec je popravljen.', 'ok'); redrawEval();
+    });
+  };
+}
 function saveEval(publish) {
-  const { k, eid, ev, ov } = EV, e = S.employees[eid], r = (S.days[k] || {})[eid] || null;
-  const n = ov.querySelector('#ev-note'); if (n) ev.note = n.value.trim();
+  const { k, eid, ev } = EV, e = S.employees[eid], r = (S.days[k] || {})[eid] || null;
   const absent = ev.qs.present && ev.qs.present.ans === 'ne';
+  qArr(ev).forEach(q => { if (q.kind !== 'present') q.f = q.ans ? analyze(q.ans, q.kind).f : null; });
   const open = qArr(ev).filter(q => q.ans == null && (!absent || q.kind === 'present'));
-  if (publish && open.length) return toast(`Odgovori še na ${open.length} ${open.length === 1 ? 'vprašanje' : open.length === 2 ? 'vprašanji' : open.length < 5 ? 'vprašanja' : 'vprašanj'}.`, 'err');
-  ev.absent = absent || null; ev.by = S.user.name; ev.at = nowIso();
+  if (publish && open.length) return toast(`Napiši še ${open.length} ${open.length === 1 ? 'komentar' : open.length === 2 ? 'komentarja' : open.length < 5 ? 'komentarje' : 'komentarjev'}.`, 'err');
+  ev.absent = absent || null; ev.by = S.user.name; ev.at = nowIso(); delete ev.note;
   const up = { ev, name: e.name };
   if (!r) up.status = 'none';
   if (publish) { up.published = true; up.publishedAt = nowIso(); }
-  dayRef(k, eid).update(up).then(() => { toast(publish ? `Rezultat je objavljen – ${firstName(e.name)} ga zdaj vidi.` : 'Odgovori so shranjeni.', 'ok'); ov.close(); });
+  dayRef(k, eid).update(up).then(() => { toast(publish ? `Rezultat je objavljen – ${firstName(e.name)} vidi skupne točke.` : 'Komentarji so shranjeni.', 'ok'); EV.ov.close(); });
 }
 function publishAll(k) {
   const day = S.days[k] || {}, up = {}, at = nowIso(); let n = 0;
@@ -698,11 +860,10 @@ function admTasks() {
         <button class="ibt" onclick="editTask('${t.id}')">${ic('edit', 'sm')}</button></div>`).join('') : `<div class="muted">${hint}</div>`}
       <button class="btn ghost block sm" style="margin-top:10px" onclick="editTask(null,'${type}')">${ic('plus', 'sm')}Dodaj ${type === 'must' ? 'obvezno' : 'dodatno'} nalogo</button></div>`;
   };
-  const empty = !taskList().length && !Object.keys(S.questions).length;
-  $('abody').innerHTML = (empty ? `<div class="warn info">${ic('sparkle')}<div style="flex:1">Še ni nalog in vprašanj. Lahko začneš s primeri in jih potem urediš.<button class="btn sm" style="margin-top:8px;display:flex" onclick="seedExamples()">${ic('gift', 'sm')}Naloži primere</button></div></div>` : '')
+  const empty = !taskList().length;
+  $('abody').innerHTML = (empty ? `<div class="warn info">${ic('sparkle')}<div style="flex:1">Še ni nalog. Lahko začneš s primeri in jih potem urediš.<button class="btn sm" style="margin-top:8px;display:flex" onclick="seedExamples()">${ic('gift', 'sm')}Naloži primere</button></div></div>` : '')
     + `<div class="warn info">${ic('info')}<div>Obvezne naloge ima vsak zaposleni že na seznamu, dodatne si doda s +. Spremembe veljajo za obrazce, ki še niso oddani.</div></div>`
-    + sect('must', 'Obvezne naloge', 'list', 'Ni obveznih nalog.') + sect('extra', 'Dodatne naloge', 'gift', 'Ni dodatnih nalog.')
-    + `<div class="sect">${ic('clock', 'sm')}Obrazec</div><div class="card"><div class="setrow"><span>Obrazec je na voljo od</span><div class="num"><button onclick="setCfg('openHour',Math.max(0,S.cfg.openHour-1))">−</button><b>${pad2(S.cfg.openHour)}:00</b><button onclick="setCfg('openHour',Math.min(23,S.cfg.openHour+1))">+</button></div></div><div class="muted">do polnoči istega dne</div></div>`;
+    + sect('must', 'Obvezne naloge', 'list', 'Ni obveznih nalog.') + sect('extra', 'Dodatne naloge', 'gift', 'Ni dodatnih nalog.');
 }
 function editTask(id, type) {
   const t = id ? Object.assign({}, S.tasks[id]) : { name: '', type: type || 'must', max: 1, pts: 1 };
@@ -740,46 +901,19 @@ function moveTask(id, dir) {
 const setCfg = (k, v) => db.ref(`${SK}/config/${k}`).set(v);
 
 /* ---------- vprašanja ---------- */
-function admQs() {
-  const list = Object.values(S.questions).filter(q => q && q.id).sort((a, b) => (a.text || '').localeCompare(b.text || '', 'sl'));
-  const num = (k, label, min, max, step, unit = '') => `<div class="setrow"><span>${label}</span><div class="num"><button onclick="setCfg('${k}',Math.max(${min},r1(S.cfg.${k}-${step})))">−</button><b>${fmtP(S.cfg[k])}${unit}</b><button onclick="setCfg('${k}',Math.min(${max},r1(S.cfg.${k}+${step})))">+</button></div></div>`;
-  $('abody').innerHTML = `<div class="warn info">${ic('info')}<div>Vsak dan aplikacija za vsakega zaposlenega pripravi nekaj vprašanj: preveri nekaj nalog, ki jih je označil (ali ni), in izbere nekaj splošnih vprašanj spodaj. {ime} se zamenja z imenom zaposlenega.</div></div>
-    <div class="sect">${ic('settings', 'sm')}Vsak dan na zaposlenega</div>
-    <div class="card" style="padding:4px 14px">${num('qVerify', 'Vprašanj za preverjanje nalog', 0, 6, 1)}${num('verifyPts', 'Točke na preverjanje', 0.5, 20, 0.5)}${num('qGeneral', 'Splošnih vprašanj', 0, 10, 1)}</div>
-    <div class="sect">${ic('help', 'sm')}Splošna vprašanja (${list.length})</div>
-    <div class="card">${list.length ? list.map(q => `<div class="trow-ed"><div class="g"><b style="font-weight:600;${q.active === false ? 'opacity:.45' : ''}">${esc(q.text)}</b><small>${q.kind === 'scale' ? 'ocena 1–5 zvezdic' : 'da / ne'} · ${fmtP(q.pts)} t${q.active === false ? ' · izklopljeno' : ''}</small></div><button class="ibt" onclick="editQ('${q.id}')">${ic('edit', 'sm')}</button></div>`).join('') : '<div class="muted">Ni vprašanj.</div>'}
-      <button class="btn ghost block sm" style="margin-top:10px" onclick="editQ(null)">${ic('plus', 'sm')}Dodaj vprašanje</button></div>`;
-}
-function editQ(id) {
-  const q = id ? Object.assign({}, S.questions[id]) : { text: '', kind: 'scale', pts: 5, active: true };
-  const ov = openModal('');
-  const draw = () => {
-    ov.querySelector('.modal').innerHTML = `<h3>${ic('help')}${id ? 'Uredi vprašanje' : 'Novo vprašanje'}</h3>
-      <label class="lbl" style="margin-top:10px">Vprašanje</label><textarea id="q-t" class="inp" rows="2" maxlength="160" style="font-size:16px;resize:vertical" placeholder="npr. Kako prijazen/prijazna je bil(a) {ime} do strank?">${esc(q.text)}</textarea>
-      <div class="lbl">Odgovor</div><div class="seg"><button data-k="scale" class="${q.kind === 'scale' ? 'on' : ''}">Ocena 1–5</button><button data-k="yesno" class="${q.kind === 'yesno' ? 'on' : ''}">Da / Ne</button></div>
-      <div class="card" style="background:var(--soft);box-shadow:none;margin-top:12px;padding:4px 14px">
-        <div class="setrow"><span>Največ točk</span><div class="num"><button data-p="-0.5">−</button><b>${fmtP(q.pts)}</b><button data-p="0.5">+</button></div></div>
-        <button class="setrow" style="width:100%" data-a="1"><span>Vprašanje je v uporabi</span><b style="color:${q.active !== false ? 'var(--green)' : 'var(--red)'}">${q.active !== false ? 'Da' : 'Ne'}</b></button></div>
-      <div class="rowbtns">${id ? `<button class="btn red sm" id="q-d">${ic('trash', 'sm')}Izbriši</button>` : ''}<button class="btn ghost sm" id="q-x">Prekliči</button><button class="btn sm" id="q-ok">${ic('check', 'sm')}Shrani</button></div>`;
-    const m = ov.querySelector('.modal'), keep = () => { q.text = m.querySelector('#q-t').value; };
-    m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { keep(); q.kind = b.dataset.k; draw(); });
-    m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { keep(); q.pts = Math.max(0.5, Math.min(50, r1(q.pts + +b.dataset.p))); draw(); });
-    m.querySelector('[data-a]').onclick = () => { keep(); q.active = q.active === false; draw(); };
-    m.querySelector('#q-x').onclick = () => ov.close();
-    m.querySelector('#q-ok').onclick = () => { keep(); const text = q.text.trim(); if (!text) return toast('Vpiši vprašanje.', 'err'); const nid = id || db.ref(SK + '/questions').push().key; db.ref(`${SK}/questions/${nid}`).set({ id: nid, text, kind: q.kind, pts: q.pts, active: q.active !== false }).then(() => ov.close()); };
-    const d = m.querySelector('#q-d'); if (d) d.onclick = () => confirmBox('Izbrišem vprašanje? Že oddane ocene ostanejo.', 'Izbriši', () => { db.ref(`${SK}/questions/${id}`).remove(); ov.close(); });
-  };
-  draw();
+function admSet() {
+  const num = (k, label, min, max, step, fmt = v => fmtP(v)) => `<div class="setrow"><span>${label}</span><div class="num"><button onclick="setCfg('${k}',Math.max(${min},r1(S.cfg.${k}-${step})))">−</button><b>${fmt(S.cfg[k])}</b><button onclick="setCfg('${k}',Math.min(${max},r1(S.cfg.${k}+${step})))">+</button></div></div>`;
+  $('abody').innerHTML = `<div class="sect">${ic('clock', 'sm')}Obrazec</div>
+    <div class="card" style="padding:4px 14px">${num('openHour', 'Obrazec je na voljo od', 0, 23, 1, v => pad2(v) + ':00')}<div class="muted" style="padding-bottom:10px">do polnoči istega dne</div></div>
+    <div class="sect">${ic('help', 'sm')}Vprašanja za ocenjevanje</div>
+    <div class="warn info">${ic('sparkle')}<div>Vprašanja vsak dan sestavi računalnik za vsakega zaposlenega posebej – glede na oddan obrazec, izpuščene naloge, primerjavo s prejšnjimi dnevi, čas oddaje … Ti nanje odgovoriš s komentarjem, računalnik ga analizira in izračuna točke.</div></div>
+    <div class="card" style="padding:4px 14px">${num('qCount', 'Število vprašanj na dan', 1, 8, 1, v => v)}${num('qPts', 'Točke na vprašanje', 0.5, 20, 0.5)}</div>`;
 }
 function seedExamples() {
   const up = {}; let o = 0;
   const T = (name, type, max, pts) => { const id = db.ref(SK + '/tasks').push().key; up['tasks/' + id] = { id, name, type, max, pts, order: ++o, active: true }; };
   T('Pospravljeno delovno mesto', 'must', 1, 2); T('Zložene in urejene police', 'must', 3, 1); T('Pobrisan pult in blagajna', 'must', 2, 1); T('Preverjeni roki trajanja', 'must', 1, 3);
   T('Pomoč sodelavcu', 'extra', 3, 1.5); T('Prevzem in razpis dostave', 'extra', 2, 2); T('Čiščenje izložbe', 'extra', 1, 3); T('Urejanje skladišča', 'extra', 2, 2.5);
-  const Q = (text, kind, pts) => { const id = db.ref(SK + '/questions').push().key; up['questions/' + id] = { id, text, kind, pts, active: true }; };
-  Q('Kako prijazen/prijazna je bil(a) {ime} danes do strank?', 'scale', 5); Q('Je bil(a) {ime} danes točen/točna?', 'yesno', 2);
-  Q('Kako urejeno je {ime} pustil(a) svoje delovno mesto?', 'scale', 5); Q('Kako dobro je {ime} danes sodeloval(a) s sodelavci?', 'scale', 5);
-  Q('Je {ime} upošteval(a) navodila vodje?', 'yesno', 3); Q('Kako samoiniciativen/samoiniciativna je bil(a) {ime} danes?', 'scale', 4);
   db.ref(SK).update(up).then(() => toast('Primeri so naloženi – uredi jih po svoje.', 'ok'));
 }
 
