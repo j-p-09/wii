@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1f7a3a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="WII Škrat">
+<link rel="manifest" href="manifest-skrat.webmanifest">
+<link rel="apple-touch-icon" href="icon-skrat-180.png">
+<link rel="icon" type="image/png" href="icon-skrat-192.png">
+<title>WII Škrat</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<style>
+:root{--bg:#f3f6f2;--card:#fff;--text:#1d2a22;--muted:#6b7a70;--green:#2f9e44;--green2:#1f7a3a;--dgreen:#0b4d22;--red:#d6303a;--gold:#f59f00;--border:#dfe7e0;--soft:#eef4ef}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text)}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font-family:inherit}
+.ico{width:1.2em;height:1.2em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.25em}
+.ico.sm{width:1em;height:1em;vertical-align:-.15em}
+#app{height:100vh;height:100dvh;display:flex;flex-direction:column}
+
+/* glava s snegom */
+.top{position:relative;overflow:hidden;background:linear-gradient(135deg,#2f9e44,#0b4d22);color:#fff;padding:14px 16px 16px;padding-top:calc(14px + env(safe-area-inset-top));flex:none}
+.top .row{display:flex;align-items:center;gap:10px;position:relative;z-index:2}
+.top .brand{flex:1;min-width:0}
+.top .brand b{display:flex;align-items:center;gap:8px;font-size:19px;letter-spacing:.3px}
+.top .brand small{display:block;opacity:.85;font-size:13px;margin-top:2px}
+.top .ibtn{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.16);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.top .day{position:relative;z-index:2;margin-top:12px;font-size:22px;font-weight:800}
+.top .day small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.snow{position:absolute;inset:0;pointer-events:none;z-index:1}
+.snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.75;animation:fall linear infinite}
+@keyframes fall{to{transform:translate3d(var(--dx),220px,0)}}
+@media (prefers-reduced-motion:reduce){.snow i{animation:none;display:none}}
+.lights{position:absolute;left:0;right:0;bottom:0;height:6px;z-index:2;background:repeating-linear-gradient(90deg,#ffd43b 0 10px,transparent 10px 22px,#ff6b6b 22px 32px,transparent 32px 44px,#74c0fc 44px 54px,transparent 54px 66px);opacity:.9}
+
+.main{flex:1;overflow-y:auto;padding:14px 14px calc(30px + env(safe-area-inset-bottom))}
+.wrap{max-width:820px;margin:0 auto}
+.wrap.wide{max-width:1200px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 3px rgba(20,60,30,.06)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 18px;border-radius:14px;font-size:16px;font-weight:700;color:#fff;background:var(--green);transition:transform .08s,filter .08s}
+.btn:active{transform:scale(.97);filter:brightness(.92)}
+.btn.block{width:100%}.btn.ghost{background:var(--soft);color:var(--text)}.btn.red{background:var(--red)}.btn.gold{background:var(--gold)}.btn.dark{background:var(--dgreen)}
+.btn.sm{padding:9px 13px;font-size:14px;border-radius:11px}
+.inp{width:100%;padding:13px 14px;border:2px solid var(--border);border-radius:12px;font-size:17px;outline:none;background:#fff;margin-bottom:10px;color:var(--text)}
+.inp:focus{border-color:var(--green)}
+.lbl{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin:6px 0 4px}
+.err{color:var(--red);font-weight:700;font-size:14px;min-height:20px;text-align:center;margin-top:4px}
+.muted{color:var(--muted);font-size:14px}
+.rowbtns{display:flex;gap:10px;margin-top:12px}.rowbtns>*{flex:1}
+.sect{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.6px;text-transform:uppercase;margin:16px 4px 8px}
+.sect:first-child{margin-top:2px}
+.tabs{display:flex;gap:6px;background:#fff;border-radius:14px;padding:5px;margin-bottom:14px;box-shadow:0 1px 3px rgba(20,60,30,.06);overflow-x:auto}
+.tabs button{flex:1;padding:11px 10px;border-radius:10px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;white-space:nowrap}
+.tabs button.on{background:var(--green);color:#fff}
+@media (max-width:520px){.tabs button{font-size:13.5px;padding:10px 4px;gap:5px}.tabs.adm button .ico{display:none}}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;font-size:12.5px;font-weight:700;background:var(--soft);color:var(--muted);white-space:nowrap}
+.chip.ok{background:#d3f9d8;color:#1b6b2f}.chip.yel{background:#fff3bf;color:#8a5a00}.chip.red{background:#ffe3e3;color:#b42318}.chip.gold{background:#fff0c2;color:#9a6200}.chip.blue{background:#dbeafe;color:#1d4ed8}
+.warn{display:flex;gap:10px;align-items:flex-start;background:#fff8db;color:#7a5200;border-radius:12px;padding:11px 13px;font-size:14px;font-weight:600;margin-bottom:12px}
+.warn.info{background:#e7f5ff;color:#1c5d99}.warn.ok{background:#e6fcf5;color:#0b7155}
+
+/* obrazec */
+.task{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid var(--soft)}
+.task:last-child{border-bottom:none}
+.task .tn{flex:1;min-width:0}
+.task .tn b{display:block;font-size:16px;line-height:1.25}
+.task .tn small{color:var(--muted);font-size:12.5px}
+.circles{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end;max-width:62%}
+.circ{width:38px;height:38px;border-radius:50%;border:2.5px solid #c5d3c8;background:#fff;display:flex;align-items:center;justify-content:center;color:transparent;transition:background .12s,border-color .12s,transform .08s}
+.circ:active{transform:scale(.9)}
+.circ.on{background:var(--green);border-color:var(--green);color:#fff}
+.circ .ico{width:22px;height:22px;stroke-width:3}
+.addb{width:42px;height:42px;border-radius:12px;background:var(--soft);color:var(--green2);display:flex;align-items:center;justify-content:center;flex:none}
+.addb .ico{width:24px;height:24px;stroke-width:2.6}
+.rmb{width:30px;height:30px;border-radius:9px;color:#9aa8a0;display:flex;align-items:center;justify-content:center;flex:none}
+.tag{font-size:10.5px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;padding:2px 6px;border-radius:6px;background:#fff0c2;color:#9a6200;margin-left:6px;vertical-align:2px}
+.sumbar{position:sticky;bottom:0;background:linear-gradient(transparent,var(--bg) 22%);padding-top:18px;margin-top:6px}
+.sumbar .inner{background:var(--dgreen);color:#fff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 20px rgba(11,77,34,.25)}
+.sumbar .pts{flex:1}
+.sumbar .pts b{font-size:22px}
+.sumbar .pts small{display:block;opacity:.8;font-size:12px}
+.big-score{text-align:center;padding:26px 14px}
+.big-score .n{font-size:58px;font-weight:900;color:var(--green2);line-height:1}
+.big-score .n small{font-size:26px;color:var(--muted);font-weight:800}
+.big-score .l{font-weight:700;color:var(--muted);margin-top:6px}
+.star-badge{width:74px;height:74px;border-radius:50%;margin:0 auto 12px;background:radial-gradient(circle at 30% 30%,#fff3bf,#ffd43b);display:flex;align-items:center;justify-content:center;color:#b07400;box-shadow:0 6px 18px rgba(245,159,0,.35)}
+.star-badge .ico{width:40px;height:40px;fill:#ffd43b;stroke:#b07400}
+.lock-badge{background:radial-gradient(circle at 30% 30%,#fff,#e6efe8);color:var(--green2);box-shadow:0 6px 18px rgba(20,60,30,.12)}
+.lock-badge .ico{fill:none;stroke:var(--green2)}
+.res-row{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--soft);font-weight:600}
+.res-row:last-child{border-bottom:none}
+.res-row.total{font-size:18px;font-weight:900;color:var(--green2)}
+.hist{display:flex;align-items:center;gap:12px;padding:12px 4px;border-bottom:1px solid var(--soft);width:100%;text-align:left}
+.hist:last-child{border-bottom:none}
+.hist .d{flex:1}.hist .d b{display:block}.hist .d small{color:var(--muted);font-size:12.5px}
+
+/* administrator */
+.datenav{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.datenav .dt{flex:1;text-align:center;font-weight:800;font-size:17px;background:#fff;border-radius:12px;padding:10px;box-shadow:0 1px 3px rgba(20,60,30,.06)}
+.datenav .dt small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.datenav button.nav{width:44px;height:44px;border-radius:12px;background:#fff;box-shadow:0 1px 3px rgba(20,60,30,.06);display:flex;align-items:center;justify-content:center}
+.emp{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 14px;background:#fff;border-radius:14px;margin-bottom:8px;box-shadow:0 1px 3px rgba(20,60,30,.06)}
+.emp .av{width:42px;height:42px;border-radius:50%;background:var(--soft);color:var(--green2);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.emp .g{flex:1;min-width:0}.emp .g b{display:block;font-size:16px}
+.emp .chips{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.emp .tot{text-align:right;font-weight:900;font-size:18px;color:var(--green2);white-space:nowrap}
+.emp .tot small{display:block;font-size:11px;color:var(--muted);font-weight:700}
+.q{padding:12px 2px;border-bottom:1px solid var(--soft)}
+.q:last-child{border-bottom:none}
+.q .qt{font-weight:700;margin-bottom:8px;display:flex;gap:8px}
+.q .qt .kind{flex:none;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--soft);color:var(--muted);height:fit-content;margin-top:2px}
+.q .qt .kind.v{background:#dbeafe;color:#1d4ed8}
+.ans{display:flex;gap:6px;flex-wrap:wrap}
+.ans button{flex:1;min-width:56px;padding:10px 6px;border-radius:10px;background:var(--soft);font-weight:700;font-size:14px;color:var(--text)}
+.ans button.on{background:var(--green);color:#fff}
+.ans button.on.no{background:var(--red)}.ans button.on.mid{background:var(--gold)}
+.stars button{min-width:44px;font-size:20px;padding:6px}
+.stars button .ico{width:24px;height:24px}
+.stars button.on{background:#fff0c2;color:#b07400}.stars button.on .ico{fill:#ffd43b}
+.trow{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--soft);font-size:15px}
+.trow:last-child{border-bottom:none}
+.trow .c{white-space:nowrap;font-weight:700}
+.minic{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}
+.minic i{width:10px;height:10px;border-radius:50%;border:1.5px solid #c5d3c8}.minic i.on{background:var(--green);border-color:var(--green)}
+.tbl-wrap{overflow:auto;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(20,60,30,.06);max-height:70vh}
+table.tbl{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100%}
+.tbl th,.tbl td{padding:9px 10px;border-bottom:1px solid var(--soft);text-align:center;white-space:nowrap}
+.tbl thead th{position:sticky;top:0;background:#f7faf7;z-index:2;font-size:12px;color:var(--muted)}
+.tbl th:first-child,.tbl td:first-child{position:sticky;left:0;background:#fff;text-align:left;z-index:1;font-weight:700}
+.tbl thead th:first-child{z-index:3;background:#f7faf7}
+.tbl td.cell{cursor:pointer;font-weight:700}
+.tbl td.cell:hover{background:var(--soft)}
+.tbl td.sum{font-weight:900;color:var(--green2);background:#f4fbf5}
+.tbl .np{color:#c0c9c3;font-weight:600}
+.tbl .unpub{color:#8a5a00}
+.rank{display:inline-flex;width:22px;height:22px;border-radius:50%;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--soft);margin-right:6px}
+.rank.r1{background:#ffd43b;color:#5c3d00}.rank.r2{background:#dee2e6}.rank.r3{background:#f4c095}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;padding:9px;border-radius:10px;background:var(--soft);font-weight:700;font-size:14px;color:var(--muted)}
+.seg button.on{background:var(--green);color:#fff}
+.num{display:flex;align-items:center;gap:8px}
+.num button{width:38px;height:38px;border-radius:10px;background:var(--soft);font-size:20px;font-weight:700}
+.num b{min-width:44px;text-align:center;font-size:17px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--soft)}
+.setrow:last-child{border-bottom:none}
+.setrow span{font-weight:600}
+.trow-ed{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid var(--soft)}
+.trow-ed:last-child{border-bottom:none}
+.trow-ed .g{flex:1;min-width:0}.trow-ed .g b{display:block}.trow-ed .g small{color:var(--muted);font-size:12.5px}
+.ibt{width:36px;height:36px;border-radius:10px;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--text)}
+.ibt.red{color:var(--red)}
+
+/* prijava */
+.login{flex:1;overflow-y:auto;background:linear-gradient(180deg,#2f9e44 0%,#0b4d22 60%,#08391a 100%);position:relative;display:flex;align-items:flex-start;justify-content:center;padding:40px 18px}
+.login .snow i{animation-duration:9s}
+.login .box{position:relative;z-index:2;width:100%;max-width:400px;background:#fff;border-radius:22px;padding:24px 20px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.login img{width:84px;height:84px;border-radius:22px;display:block;margin:-62px auto 10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.login h1{text-align:center;font-size:26px}
+.login .sub{text-align:center;color:var(--muted);margin:4px 0 18px}
+
+/* modal / toast */
+#modal-root{position:fixed;inset:0;pointer-events:none;z-index:2000}
+.overlay{position:fixed;inset:0;background:rgba(10,30,15,.55);display:flex;align-items:flex-end;justify-content:center;pointer-events:auto}
+@media (min-width:640px){ .overlay{align-items:center} }
+.modal{background:#fff;border-radius:22px 22px 0 0;padding:20px;width:100%;max-width:560px;max-height:94vh;overflow-y:auto;padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:640px){ .modal{border-radius:22px} }
+.modal h3{font-size:19px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+#toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:5000;display:flex;flex-direction:column;gap:8px;align-items:center;width:90%;max-width:420px;pointer-events:none}
+.toast{background:#334155;color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:flex;gap:8px;align-items:center}
+.toast.err{background:#b91c1c}.toast.ok{background:#1f7a3a}
+.spinner{width:44px;height:44px;border:5px solid #dfe7e0;border-top-color:var(--green);border-radius:50%;margin:60px auto;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:30px 16px;color:var(--muted)}
+.empty .ico{width:44px;height:44px;color:#b6c6ba;margin-bottom:8px}
+</style>
+</head>
+<body>
+<svg id="sprite" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+<div id="app"></div>
+<div id="modal-root"></div>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   FIREBASE (ista baza kot ostale aplikacije)
+   ===================================================================== */
+firebase.initializeApp({ databaseURL: "https://wii-sh-default-rtdb.europe-west1.firebasedatabase.app/" });
+const db = firebase.database();
+const P = 'wii_db_v3/pos';        // zaposleni (prijava)
+const SK = 'wii_db_v3/skrat';     // tasks, questions, config, days/{datum}/{zaposleni}
+
+/* =====================================================================
+   IKONE
+   ===================================================================== */
+const ICONS = {
+  tree: '<path d="M12 2 7 9h3l-4 6h4l-4 6h12l-4-6h4l-4-6h3Z"/><path d="M12 21v1"/>',
+  star: '<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12"/><path d="m3 6 1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  table: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/>',
+  settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  edit: '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  trash: '<path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>',
+  up: '<path d="m18 15-6-6-6 6"/>',
+  down: '<path d="m6 9 6 6 6-6"/>',
+  left: '<path d="m15 18-6-6 6-6"/>',
+  right: '<path d="m9 18 6-6-6-6"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/>',
+  login: '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5M15 12H3"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  send: '<path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  users: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 3.5a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
+  alert: '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+  checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  eyeOff: '<path d="M2 2l20 20M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>'
+};
+const ic = (n, c = '') => `<svg class="ico ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+document.getElementById('sprite').innerHTML = Object.entries(ICONS).map(([k, v]) => `<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('');
+
+/* =====================================================================
+   POMOŽNO
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2, '0');
+const nowIso = () => new Date().toISOString();
+const dkey = (d = new Date()) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const kdate = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = kdate(k); d.setDate(d.getDate() + n); return dkey(d); };
+const DAYS = ['nedelja', 'ponedeljek', 'torek', 'sreda', 'četrtek', 'petek', 'sobota'];
+const MONTHS = ['januar', 'februar', 'marec', 'april', 'maj', 'junij', 'julij', 'avgust', 'september', 'oktober', 'november', 'december'];
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtLong = k => { const d = kdate(k); return `${cap(DAYS[d.getDay()])}, ${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; };
+const fmtShort = k => { const d = kdate(k); return `${d.getDate()}. ${d.getMonth() + 1}.`; };
+const fmtDow = k => cap(DAYS[kdate(k).getDay()]).slice(0, 3);
+const fmtT = iso => { const d = new Date(iso); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
+const r1 = n => Math.round(n * 10) / 10;
+const fmtP = n => String(r1(n || 0)).replace('.', ',');
+const initials = n => (n || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+const firstName = n => (n || '').split(/\s+/)[0];
+function toast(msg, type = '') {
+  const t = document.createElement('div'); t.className = 'toast ' + type;
+  t.innerHTML = ic(type === 'err' ? 'alert' : type === 'ok' ? 'checkCircle' : 'info') + '<span></span>';
+  t.querySelector('span').textContent = msg; $('toast').appendChild(t); setTimeout(() => t.remove(), 3400);
+}
+function openModal(html) {
+  const ov = document.createElement('div'); ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.addEventListener('click', e => { if (e.target === ov) ov.close(); });
+  $('modal-root').appendChild(ov);
+  ov.close = () => { ov.remove(); if (ov.onclose) ov.onclose(); setTimeout(() => onData('modal'), 0); };
+  return ov;
+}
+function confirmBox(msg, yes, cb, cls = 'red') {
+  const ov = openModal(`<h3>${ic('alert')}Potrditev</h3><p style="margin:10px 0 4px;font-size:16px">${msg}</p><div class="rowbtns"><button class="btn ghost sm" id="c-no">Prekliči</button><button class="btn ${cls} sm" id="c-yes">${yes}</button></div>`);
+  ov.querySelector('#c-no').onclick = () => ov.close();
+  ov.querySelector('#c-yes').onclick = () => { ov.close(); cb(); };
+}
+function snowHTML(n = 26) {
+  let h = '<div class="snow">';
+  for (let i = 0; i < n; i++) { const s = 2 + Math.random() * 4; h += `<i style="left:${Math.random() * 100}%;width:${s}px;height:${s}px;opacity:${.4 + Math.random() * .5};animation-duration:${5 + Math.random() * 7}s;animation-delay:-${Math.random() * 12}s;--dx:${Math.random() * 40 - 20}px"></i>`; }
+  return h + '</div>';
+}
+const ss = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} }, del: k => { try { sessionStorage.removeItem(k); } catch (e) {} } };
+/* stabilno »naključje« – vprašanja za isti dan in osebo so vedno enaka */
+function seeded(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; }; }
+
+/* =====================================================================
+   STANJE IN PODATKI
+   ===================================================================== */
+const DEF_CFG = { openHour: 17, qGeneral: 3, qVerify: 2, verifyPts: 2 };
+const S = { ready: {}, employees: {}, tasks: {}, questions: {}, cfg: Object.assign({}, DEF_CFG), user: null, tab: null, date: dkey(), myDays: {}, days: {}, period: 7, booted: false };
+var LOADED = false;
+db.ref(P + '/employees').on('value', s => { S.employees = s.val() || {}; S.ready.emp = 1; boot(); });
+db.ref(SK + '/tasks').on('value', s => { S.tasks = s.val() || {}; S.ready.tasks = 1; boot(); onData('tasks'); });
+db.ref(SK + '/questions').on('value', s => { S.questions = s.val() || {}; S.ready.q = 1; boot(); onData('questions'); });
+db.ref(SK + '/config').on('value', s => { S.cfg = Object.assign({}, DEF_CFG, s.val() || {}); S.ready.cfg = 1; boot(); onData('config'); });
+
+const taskList = type => Object.values(S.tasks).filter(t => t && t.id && t.active !== false && (!type || t.type === type)).sort((a, b) => (a.order || 0) - (b.order || 0) || (a.name || '').localeCompare(b.name || '', 'sl'));
+const staff = () => Object.values(S.employees).filter(e => e && e.id && e.role !== 'admin').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'sl'));
+const dayRef = (date, eid) => db.ref(`${SK}/days/${date}/${eid}`);
+/* točke iz obrazca (shranjeni podatki o nalogi ob oddaji ostanejo nespremenjeni) */
+function formScore(rec) {
+  let pts = 0, max = 0;
+  Object.values((rec && rec.items) || {}).forEach(it => { if (!it) return; const n = (it.d || '').split('').filter(x => x === '1').length; pts += n * (it.pts || 0); max += (it.max || 0) * (it.pts || 0); });
+  return { pts, max };
+}
+function evalScore(ev) {
+  if (!ev || !ev.qs) return null;
+  let pts = 0, max = 0, done = true;
+  qArr(ev).forEach(q => { max += q.pts; if (q.ans == null) { done = false; return; } pts += ansPts(q); });
+  return { pts, max, done };
+}
+const qArr = ev => Object.values((ev && ev.qs) || {}).filter(Boolean).sort((a, b) => (a.i || 0) - (b.i || 0));
+function ansPts(q) {
+  if (q.ans == null) return 0;
+  if (q.kind === 'scale') return q.pts * (q.ans / 5);
+  if (q.kind === 'verify') return q.ans === 'da' ? q.pts : q.ans === 'delno' ? q.pts / 2 : 0;
+  return q.ans === 'da' ? q.pts : 0;                       // yesno, excuse
+}
+function dayTotal(rec) {
+  if (!rec) return null;
+  if (rec.ev && rec.ev.absent) return { absent: true };
+  const f = rec.status === 'submitted' ? formScore(rec) : { pts: 0, max: rec.status === 'submitted' ? 0 : mustMax() };
+  const e = evalScore(rec.ev);
+  return { fPts: f.pts, fMax: f.max, ePts: e ? e.pts : 0, eMax: e ? e.max : 0, eDone: !!(e && e.done), pts: f.pts + (e ? e.pts : 0), max: f.max + (e ? e.max : 0) };
+}
+const mustMax = () => taskList('must').reduce((s, t) => s + t.max * t.pts, 0);
+
+function boot() {
+  if (!LOADED || S.booted || !S.ready.emp || !S.ready.tasks || !S.ready.q || !S.ready.cfg) return;
+  S.booted = true;
+  const uid = ss.get('wii_skrat_user'), u = uid && S.employees[uid];
+  if (u) return startUser(u);
+  renderLogin();
+}
+const formOpen = () => FORM && FORM.dirty && S.tab === 'today' && FORM.k === dkey();   // med urejanjem se obrazec ne prerisuje
+function onData(what) {
+  if (!S.booted || !S.user || document.querySelector('.overlay')) return;
+  if (S.user.role === 'admin') renderAdmin();
+  else if (!formOpen()) renderEmp();
+}
+
+/* =====================================================================
+   PRIJAVA
+   ===================================================================== */
+function renderLogin() {
+  $('app').innerHTML = `<div class="login">${snowHTML(40)}<div class="box">
+    <img src="icon-skrat-192.png" alt=""><h1>WII Škrat</h1><div class="sub">Dnevne naloge · ${fmtLong(dkey())}</div>
+    <label class="lbl">Uporabniško ime</label><input id="lg-u" class="inp" autocapitalize="none" autocomplete="username">
+    <label class="lbl">Geslo</label><input id="lg-p" type="password" class="inp" autocomplete="current-password">
+    <button class="btn block" onclick="doLogin()">${ic('login')}Prijava</button><div class="err" id="lg-e"></div></div></div>`;
+  $('lg-u').addEventListener('keydown', e => { if (e.key === 'Enter') $('lg-p').focus(); });
+  $('lg-p').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+}
+function doLogin() {
+  const u = $('lg-u').value.trim().toLowerCase(), p = $('lg-p').value;
+  const e = Object.values(S.employees).find(x => x && (x.username || '').toLowerCase() === u && x.password === p);
+  if (!e) { $('lg-e').textContent = 'Napačno uporabniško ime ali geslo.'; $('lg-p').value = ''; return; }
+  ss.set('wii_skrat_user', e.id); startUser(e);
+}
+function logout() { if (FORM) saveDraft(true); ss.del('wii_skrat_user'); stopListeners(); clearInterval(S.clock); S.user = null; FORM = null; renderLogin(); }
+let LST = [];
+function listen(ref, cb) { ref.on('value', cb); LST.push(ref); }
+function stopListeners() { LST.forEach(r => r.off()); LST = []; }
+function startUser(u) {
+  S.user = u; stopListeners(); S.myLoaded = false; FORM = null;
+  if (u.role === 'admin') {
+    S.tab = 'eval'; S.date = dkey();
+    listen(db.ref(SK + '/days').orderByKey().startAt(addDays(dkey(), -62)), s => { S.days = s.val() || {}; if (!document.querySelector('.overlay')) renderAdmin(); else refreshEvalModal(); });
+    renderAdmin();
+  } else {
+    S.tab = 'today';
+    listen(db.ref(SK + '/days').orderByKey().startAt(addDays(dkey(), -45)), s => {
+      const all = s.val() || {}; S.myDays = {};
+      Object.keys(all).forEach(k => { if (all[k] && all[k][u.id]) S.myDays[k] = all[k][u.id]; });
+      S.myLoaded = true;
+      if (!formOpen() && !document.querySelector('.overlay')) renderEmp();
+    });
+    renderEmp();
+    clearInterval(S.clock); S.clock = setInterval(() => { if (S.user && S.user.role !== 'admin' && !formOpen() && !document.querySelector('.overlay')) { const k = dkey(); if (k !== S.lastDay || (new Date().getHours() >= S.cfg.openHour) !== S.lastOpen) renderEmp(); } }, 20000);
+  }
+}
+function header(sub, dayLine) {
+  return `<div class="top">${snowHTML()}<div class="row"><div class="brand"><b>${ic('tree')}WII Škrat</b><small>${esc(sub)}</small></div>
+    <button class="ibtn" onclick="logout()" title="Odjava">${ic('logout')}</button></div>${dayLine || ''}<div class="lights"></div></div>`;
+}
+
+/* =====================================================================
+   ZAPOSLENI
+   ===================================================================== */
+function renderEmp() {
+  const k = dkey(), rec = S.myDays[k], openH = S.cfg.openHour, open = new Date().getHours() >= openH;
+  S.lastDay = k; S.lastOpen = open;
+  const scroll = $('emain') ? $('emain').scrollTop : 0;
+  $('app').innerHTML = header(S.user.name, `<div class="day"><small>Danes je</small>${fmtLong(k)}</div>`) +
+    `<div class="main" id="emain"><div class="wrap">
+      <div class="tabs"><button class="${S.tab === 'today' ? 'on' : ''}" onclick="S.tab='today';renderEmp()">${ic('list')}Danes</button><button class="${S.tab === 'hist' ? 'on' : ''}" onclick="S.tab='hist';renderEmp()">${ic('trophy')}Moji rezultati</button></div>
+      <div id="ebody"></div></div></div>`;
+  if (!S.myLoaded) $('ebody').innerHTML = '<div class="spinner"></div>';
+  else if (S.tab === 'hist') empHistory(); else if (rec && rec.status === 'submitted') empSubmitted(k, rec); else if (!open) empLocked(openH); else empForm(k, FORM && FORM.k === k && FORM.dirty ? { items: FORM.items } : rec);
+  $('emain').scrollTop = scroll;
+}
+function empLocked(openH) {
+  const must = taskList('must'), extra = taskList('extra');
+  const now = new Date(), t = new Date(); t.setHours(openH, 0, 0, 0);
+  const mins = Math.max(0, Math.round((t - now) / 60000));
+  $('ebody').innerHTML = `<div class="card big-score"><div class="star-badge lock-badge">${ic('clock')}</div>
+      <div style="font-size:20px;font-weight:800">Obrazec bo na voljo ob ${pad2(openH)}:00</div>
+      <div class="l">še ${mins >= 60 ? Math.floor(mins / 60) + ' h ' : ''}${mins % 60} min</div></div>
+    <div class="sect">${ic('list', 'sm')}Današnje obvezne naloge</div>
+    <div class="card">${must.length ? must.map(t => `<div class="task"><div class="tn"><b>${esc(t.name)}</b><small>${t.max > 1 ? 'do ' + t.max + '× · ' : ''}${fmtP(t.pts)} ${t.pts === 1 ? 'točka' : 'točk'}${t.max > 1 ? ' na izvedbo' : ''}</small></div></div>`).join('') : '<div class="muted">Administrator še ni določil nalog.</div>'}</div>
+    ${extra.length ? `<div class="sect">${ic('gift', 'sm')}Dodatne naloge</div><div class="card">${extra.map(t => `<div class="task"><div class="tn"><b>${esc(t.name)}</b><small>${t.max > 1 ? 'do ' + t.max + '× · ' : ''}${fmtP(t.pts)} točk${t.max > 1 ? ' na izvedbo' : ''}</small></div></div>`).join('')}</div>` : ''}`;
+}
+
+/* ---------- obrazec ---------- */
+let FORM = null;
+function empForm(k, rec) {
+  // delovna kopija: obvezne naloge so vedno na seznamu, dodatne le, če jih je uporabnik dodal
+  const items = JSON.parse(JSON.stringify((rec && rec.items) || {}));
+  FORM = { k, items, dirty: !!(FORM && FORM.k === k && FORM.dirty) };
+  const must = taskList('must'), extra = taskList('extra');
+  const row = t => {
+    const it = items[t.id] || {}, d = (it.d || '').padEnd(t.max, '0').slice(0, t.max);
+    return `<div class="task" data-t="${t.id}"><div class="tn"><b>${esc(t.name)}${t.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</b><small>${fmtP(t.pts)} ${t.pts === 1 ? 'točka' : 'točk'}${t.max > 1 ? ' na izvedbo · do ' + t.max + '×' : ''}</small></div>
+      <div class="circles">${d.split('').map((x, i) => `<button class="circ ${x === '1' ? 'on' : ''}" data-i="${i}" aria-label="Izvedba ${i + 1}">${ic('check')}</button>`).join('')}</div>
+      ${t.type === 'extra' ? `<button class="rmb" data-rm="${t.id}" title="Odstrani s seznama">${ic('x', 'sm')}</button>` : ''}</div>`;
+  };
+  const added = extra.filter(t => items[t.id] && items[t.id].added);
+  const notAdded = extra.filter(t => !(items[t.id] && items[t.id].added));
+  $('ebody').innerHTML = `
+    <div class="warn info">${ic('info')}<div>Označi, kar si danes naredil(a). Vsak krogec je ena izvedba – ponovni klik ga odznači. Ko končaš, obrazec oddaj.</div></div>
+    <div class="sect">${ic('list', 'sm')}Moje naloge</div>
+    <div class="card" id="mylist">${must.map(row).join('')}${added.map(row).join('')}${!must.length && !added.length ? '<div class="muted">Ni nalog.</div>' : ''}</div>
+    ${notAdded.length ? `<div class="sect">${ic('gift', 'sm')}Dodatne naloge</div>
+    <div class="card">${notAdded.map(t => `<div class="task"><div class="tn"><b>${esc(t.name)}</b><small>${fmtP(t.pts)} točk${t.max > 1 ? ' na izvedbo · do ' + t.max + '×' : ''}</small></div><button class="addb" data-add="${t.id}" title="Dodaj na moj seznam">${ic('plus')}</button></div>`).join('')}</div>` : ''}
+    <div class="sumbar"><div class="inner"><div class="pts"><b id="f-pts">0</b> / <span id="f-max">0</span> točk<small>Shranjuje se sproti</small></div><button class="btn gold" onclick="submitForm()">${ic('send')}Oddaj</button></div></div>`;
+  updSum();
+  const body = $('ebody');
+  // krogci: hiter odziv brez prerisovanja (odziv že ob dotiku)
+  body.onpointerdown = e => {
+    const c = e.target.closest('.circ'); if (!c) return;
+    e.preventDefault();
+    const tid = c.closest('.task').dataset.t, t = S.tasks[tid]; if (!t) return;
+    c.classList.toggle('on');
+    const d = [...c.parentElement.querySelectorAll('.circ')].map(x => x.classList.contains('on') ? '1' : '0').join('');
+    items[tid] = Object.assign(items[tid] || {}, { d });
+    if (navigator.vibrate) navigator.vibrate(12);
+    FORM.dirty = true; updSum(); saveDraft();
+  };
+  body.onclick = e => {
+    const a = e.target.closest('[data-add]'), r = e.target.closest('[data-rm]');
+    if (a) { items[a.dataset.add] = { added: true, d: '' }; FORM.dirty = true; saveDraft(true); empForm(k, { items }); }
+    if (r) {
+      const tid = r.dataset.rm, has = (items[tid] && (items[tid].d || '').includes('1'));
+      const go = () => { delete items[tid]; FORM.dirty = true; saveDraft(true); empForm(k, { items }); };
+      if (has) confirmBox('Odstranim nalogo s seznama? Označene izvedbe bodo izbrisane.', 'Odstrani', go); else go();
+    }
+  };
+}
+function updSum() {
+  if (!FORM) return;
+  let pts = 0, max = 0;
+  [...taskList('must'), ...taskList('extra').filter(t => FORM.items[t.id] && FORM.items[t.id].added)].forEach(t => {
+    const n = ((FORM.items[t.id] || {}).d || '').slice(0, t.max).split('').filter(x => x === '1').length;
+    pts += n * t.pts; max += t.max * t.pts;
+  });
+  const a = $('f-pts'), b = $('f-max'); if (a) a.textContent = fmtP(pts); if (b) b.textContent = fmtP(max);
+}
+let draftT = null;
+function saveDraft(now) {
+  clearTimeout(draftT);
+  const go = () => { if (!FORM) return; const items = {}; Object.keys(FORM.items).forEach(id => { const it = FORM.items[id]; if (it && (it.added || (it.d || '').includes('1'))) items[id] = { d: it.d || '', added: !!it.added }; });
+    dayRef(FORM.k, S.user.id).update({ status: 'draft', items: Object.keys(items).length ? items : null, name: S.user.name, updatedAt: nowIso() });  };
+  if (now) go(); else draftT = setTimeout(go, 500);
+}
+function submitForm() {
+  if (!FORM) return;
+  const k = FORM.k;
+  if (k !== dkey()) { toast('Dan se je zamenjal – obrazca za včeraj ni več mogoče oddati.', 'err'); FORM = null; return renderEmp(); }
+  const list = [...taskList('must'), ...taskList('extra').filter(t => FORM.items[t.id] && FORM.items[t.id].added)];
+  let pts = 0, max = 0, done = 0;
+  const items = {};
+  list.forEach(t => {
+    const d = ((FORM.items[t.id] || {}).d || '').padEnd(t.max, '0').slice(0, t.max), n = d.split('').filter(x => x === '1').length;
+    items[t.id] = { d, name: t.name, pts: t.pts, max: t.max, type: t.type, added: t.type === 'extra' };
+    pts += n * t.pts; max += t.max * t.pts; if (n) done++;
+  });
+  confirmBox(`Oddam obrazec? Označenih ${done} od ${list.length} nalog (${fmtP(pts)} / ${fmtP(max)} točk).<br><br><b>Po oddaji obrazca danes ne moreš več urejati.</b>`, `${ic('send', 'sm')} Oddaj`, () => {
+    clearTimeout(draftT);
+    dayRef(k, S.user.id).update({ status: 'submitted', items, name: S.user.name, submittedAt: nowIso(), formPts: pts, formMax: max }).then(() => {
+      FORM = null; toast('Obrazec je oddan. Hvala!', 'ok'); renderEmp();
+    });
+  }, 'gold');
+}
+
+/* ---------- po oddaji ---------- */
+function empSubmitted(k, rec) {
+  const f = formScore(rec);
+  $('ebody').innerHTML = `<div class="card big-score"><div class="star-badge">${ic('star')}</div>
+      <div class="n">${fmtP(f.pts)}<small> / ${fmtP(f.max)}</small></div><div class="l">točk iz današnjega obrazca</div>
+      <div class="muted" style="margin-top:10px">Oddano ob ${fmtT(rec.submittedAt)}</div></div>
+    ${rec.published ? resultCard(k, rec) : `<div class="warn info">${ic('clock')}<div>Oceno vodje boš videl(a), ko jo bo objavil.</div></div>`}`;
+}
+function resultCard(k, rec) {
+  const t = dayTotal(rec); if (!t) return '';
+  if (t.absent) return `<div class="card"><div class="muted">${fmtLong(k)}: odsotnost.</div></div>`;
+  const qs = qArr(rec.ev);
+  return `<div class="sect">${ic('trophy', 'sm')}Rezultat dneva</div><div class="card">
+      <div class="res-row"><span>Naloge iz obrazca</span><span>${fmtP(t.fPts)} / ${fmtP(t.fMax)}</span></div>
+      <div class="res-row"><span>Ocena vodje</span><span>${fmtP(t.ePts)} / ${fmtP(t.eMax)}</span></div>
+      <div class="res-row total"><span>Skupaj</span><span>${fmtP(t.pts)} / ${fmtP(t.max)}</span></div></div>
+    ${qs.length ? `<div class="card">${qs.map(q => `<div class="trow"><span>${esc(q.text)}</span><span class="c">${ansLabel(q)}</span></div>`).join('')}${rec.ev.note ? `<div class="warn ok" style="margin:10px 0 0">${ic('info')}<div>${esc(rec.ev.note)}</div></div>` : ''}</div>` : ''}`;
+}
+function ansLabel(q) {
+  if (q.ans == null) return '–';
+  if (q.kind === 'scale') return '★'.repeat(q.ans) + '<span style="color:#d9e1db">' + '★'.repeat(5 - q.ans) + '</span>';
+  return { da: 'Da', ne: 'Ne', delno: 'Delno' }[q.ans] || q.ans;
+}
+function empHistory() {
+  const keys = Object.keys(S.myDays).sort().reverse();
+  if (!keys.length) { $('ebody').innerHTML = `<div class="card empty">${ic('trophy')}<div>Tukaj se bodo pokazali tvoji rezultati.</div></div>`; return; }
+  const pub = keys.filter(k => S.myDays[k].published);
+  const sum = pub.reduce((a, k) => { const t = dayTotal(S.myDays[k]); if (t && !t.absent) { a.p += t.pts; a.m += t.max; } return a; }, { p: 0, m: 0 });
+  $('ebody').innerHTML = (pub.length ? `<div class="card big-score" style="padding:18px"><div class="n" style="font-size:44px">${fmtP(sum.p)}<small> / ${fmtP(sum.m)}</small></div><div class="l">moje točke v zadnjih 45 dneh (objavljeni dnevi)</div></div>` : '') +
+    `<div class="card">${keys.map(k => {
+      const r = S.myDays[k], t = dayTotal(r), f = formScore(r);
+      const right = r.published && t && !t.absent ? `<span class="chip ok">${fmtP(t.pts)} / ${fmtP(t.max)}</span>` : r.published && t && t.absent ? '<span class="chip">odsotnost</span>' : r.status === 'submitted' ? `<span class="chip yel">${fmtP(f.pts)} / ${fmtP(f.max)} · čaka oceno</span>` : '<span class="chip red">ni oddano</span>';
+      return `<button class="hist" onclick="empDay('${k}')"><div class="d"><b>${fmtLong(k)}</b><small>${r.status === 'submitted' ? 'oddano ob ' + fmtT(r.submittedAt) : 'obrazec ni bil oddan'}</small></div>${right}</button>`;
+    }).join('')}</div>`;
+}
+function empDay(k) {
+  const r = S.myDays[k]; if (!r) return;
+  const f = formScore(r);
+  const ov = openModal(`<h3>${ic('calendar')}${fmtLong(k)}</h3>
+    ${r.status === 'submitted' ? `<div class="card" style="background:var(--soft);box-shadow:none"><div class="res-row"><span>Točke iz obrazca</span><span>${fmtP(f.pts)} / ${fmtP(f.max)}</span></div></div>` : '<div class="warn">' + ic('alert') + '<div>Obrazec ta dan ni bil oddan.</div></div>'}
+    ${r.published ? resultCard(k, r) : r.status === 'submitted' ? `<div class="warn info">${ic('clock')}<div>Ocena vodje še ni objavljena.</div></div>` : ''}
+    <button class="btn ghost block" id="ed-x">Zapri</button>`);
+  ov.querySelector('#ed-x').onclick = () => ov.close();
+}
+
+/* =====================================================================
+   ADMINISTRATOR
+   ===================================================================== */
+function renderAdmin() {
+  if (!S.user || S.user.role !== 'admin') return;
+  const scroll = $('amain') ? $('amain').scrollTop : 0;
+  const tabs = [['eval', 'checkCircle', 'Ocenjevanje'], ['over', 'table', 'Pregled'], ['tasks', 'list', 'Naloge'], ['qs', 'help', 'Vprašanja']];
+  $('app').innerHTML = header('Administrator · ' + S.user.name) +
+    `<div class="main" id="amain"><div class="wrap ${S.tab === 'over' ? 'wide' : ''}">
+      <div class="tabs adm">${tabs.map(([k, i, l]) => `<button class="${S.tab === k ? 'on' : ''}" onclick="S.tab='${k}';renderAdmin()">${ic(i)}${l}</button>`).join('')}</div>
+      <div id="abody"></div></div></div>`;
+  ({ eval: admEval, over: admOver, tasks: admTasks, qs: admQs })[S.tab]();
+  $('amain').scrollTop = scroll;
+}
+
+/* ---------- ocenjevanje ---------- */
+function admEval() {
+  const k = S.date, today = dkey(), day = S.days[k] || {}, emps = staff();
+  const recs = emps.map(e => ({ e, r: day[e.id] || null, t: dayTotal(day[e.id]) }));
+  const nSub = recs.filter(x => x.r && x.r.status === 'submitted').length;
+  const ready = recs.filter(x => x.r && !x.r.published && x.t && (x.t.absent || x.t.eDone));
+  $('abody').innerHTML = `
+    <div class="datenav"><button class="nav" onclick="S.date=addDays(S.date,-1);renderAdmin()">${ic('left')}</button>
+      <div class="dt">${fmtLong(k)}<small>${k === today ? 'danes · ' : ''}oddalo ${nSub} / ${emps.length}</small></div>
+      <button class="nav" onclick="S.date=addDays(S.date,1);renderAdmin()" ${k >= today ? 'disabled' : ''}>${ic('right')}</button></div>
+    ${ready.length ? `<button class="btn gold block" style="margin-bottom:12px" onclick="publishAll('${k}')">${ic('send')}Objavi vse ocenjene (${ready.length})</button>` : ''}
+    ${!emps.length ? `<div class="card empty">${ic('users')}<div>Ni zaposlenih (zaposlene dodaš v blagajni).</div></div>` : ''}
+    ${recs.map(({ e, r, t }) => {
+      const st = !r ? '<span class="chip red">ni obrazca</span>' : r.status === 'submitted' ? `<span class="chip ok">${ic('check', 'sm')}oddano ${fmtT(r.submittedAt)}</span>` : '<span class="chip yel">osnutek – ni oddano</span>';
+      const ev = t && t.absent ? '<span class="chip">odsoten</span>' : t && t.eDone ? '<span class="chip blue">ocenjeno</span>' : r && r.ev ? '<span class="chip yel">ocena v teku</span>' : '<span class="chip">ni ocenjeno</span>';
+      const pub = r && r.published ? `<span class="chip gold">${ic('eye', 'sm')}objavljeno</span>` : '';
+      const tot = t && !t.absent ? `<div class="tot">${fmtP(t.pts)}<small>/ ${fmtP(t.max)} ${t.eDone ? '' : '(brez ocene)'}</small></div>` : '';
+      return `<button class="emp" onclick="openEval('${k}','${e.id}')"><span class="av">${initials(e.name)}</span><span class="g"><b>${esc(e.name)}</b><span class="chips">${st}${ev}${pub}</span></span>${tot}</button>`;
+    }).join('')}`;
+}
+/* vprašanja, ki jih »zastavi računalnik«: preverjanje oddanih nalog + splošna vprašanja iz banke */
+function genQuestions(k, e, r) {
+  const rnd = seeded(k + e.id), nm = firstName(e.name), qs = [];
+  const add = q => qs.push(Object.assign({ i: qs.length, ans: null }, q));
+  if (!r || r.status !== 'submitted') {
+    add({ id: 'present', kind: 'present', pts: 0, text: `${nm} danes ni oddal(a) obrazca. Je bil(a) danes v službi?` });
+  } else {
+    const items = Object.entries(r.items || {}).map(([id, it]) => Object.assign({ id, n: (it.d || '').split('').filter(x => x === '1').length }, it));
+    const done = items.filter(it => it.n > 0), missed = items.filter(it => it.n === 0 && it.type === 'must');
+    // naloge z največ točkami (in dodatne) se preverjajo pogosteje
+    const pool = done.map(it => ({ it, w: it.n * it.pts * (it.type === 'extra' ? 1.6 : 1) * (0.6 + rnd()) })).sort((a, b) => b.w - a.w);
+    let nv = S.cfg.qVerify;
+    if (missed.length && nv > 0) { const m = missed[Math.floor(rnd() * missed.length)]; add({ id: 'x_' + m.id, kind: 'excuse', pts: S.cfg.verifyPts, text: `${nm} ni označil(a) naloge »${m.name}«. Je imel(a) za to upravičen razlog?` }); nv--; }
+    pool.slice(0, nv).forEach(({ it }) => add({ id: 'v_' + it.id, kind: 'verify', pts: S.cfg.verifyPts, text: it.n > 1 ? `Ali je ${nm} res ${it.n}× opravil(a) »${it.name}«?` : `Ali je ${nm} res opravil(a) »${it.name}«?` }));
+  }
+  const bank = Object.values(S.questions).filter(q => q && q.id && q.active !== false);
+  const pick = bank.map(q => ({ q, w: rnd() })).sort((a, b) => a.w - b.w).slice(0, S.cfg.qGeneral).map(x => x.q);
+  pick.forEach(q => add({ id: 'g_' + q.id, kind: q.kind, pts: q.pts, text: q.text.replace(/\{ime\}/g, nm) }));
+  return qs;
+}
+let EV = null;
+function openEval(k, eid) {
+  const e = S.employees[eid]; if (!e) return;
+  const r = (S.days[k] || {})[eid] || null;
+  let ev = r && r.ev && r.ev.qs ? JSON.parse(JSON.stringify(r.ev)) : null;
+  if (!ev) { ev = { qs: {} }; genQuestions(k, e, r).forEach(q => { ev.qs[q.id] = q; }); }
+  const ov = openModal('');
+  EV = { k, eid, ev, ov };
+  ov.onclose = () => { EV = null; renderAdmin(); };
+  drawEval();
+}
+function refreshEvalModal() { if (EV && EV.ov && document.body.contains(EV.ov)) { /* odprt obrazec ocene se med urejanjem ne prerisuje */ } }
+function drawEval() {
+  const { k, eid, ev, ov } = EV, e = S.employees[eid], r = (S.days[k] || {})[eid] || null;
+  const f = r && r.status === 'submitted' ? formScore(r) : null;
+  const items = r && r.status === 'submitted' ? Object.values(r.items || {}).filter(Boolean) : [];
+  const qs = qArr(ev), present = ev.qs.present, absent = present && present.ans === 'ne';
+  const sc = absent ? null : evalScore({ qs: Object.fromEntries(qs.filter(q => q.kind !== 'present').map(q => [q.id, q])) });
+  const answer = q => {
+    if (q.kind === 'scale') return `<div class="ans stars">${[1, 2, 3, 4, 5].map(v => `<button data-q="${q.id}" data-v="${v}" class="${q.ans != null && v <= q.ans ? 'on' : ''}">${ic('star')}</button>`).join('')}</div>`;
+    const opts = q.kind === 'verify' ? [['da', 'Da', ''], ['delno', 'Delno', 'mid'], ['ne', 'Ne', 'no']] : [['da', 'Da', ''], ['ne', 'Ne', 'no']];
+    return `<div class="ans">${opts.map(([v, l, c]) => `<button data-q="${q.id}" data-v="${v}" class="${c} ${q.ans === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  };
+  const kindL = { verify: ['v', 'preverjanje'], excuse: ['v', 'preverjanje'], present: ['v', 'prisotnost'], scale: ['', 'ocena 1–5'], yesno: ['', 'da / ne'] };
+  const shown = absent ? qs.filter(q => q.kind === 'present') : qs;
+  ov.querySelector('.modal').innerHTML = `<h3>${ic('user')}${esc(e.name)}</h3><div class="muted">${fmtLong(k)}</div>
+    <div class="sect">${ic('list', 'sm')}Obrazec</div>
+    <div class="card" style="background:var(--soft);box-shadow:none">${f ? items.map(it => { const d = (it.d || '').split(''); return `<div class="trow"><span><span class="minic">${d.map(x => `<i class="${x === '1' ? 'on' : ''}"></i>`).join('')}</span>${esc(it.name)}${it.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</span><span class="c">${fmtP(d.filter(x => x === '1').length * it.pts)} / ${fmtP(it.max * it.pts)}</span></div>`; }).join('') + `<div class="trow" style="font-weight:900"><span>Skupaj obrazec</span><span class="c">${fmtP(f.pts)} / ${fmtP(f.max)}</span></div>` : `<div class="muted">${r ? 'Obrazec je ostal neoddan (osnutek) – točke iz obrazca: 0.' : 'Obrazec ni bil oddan.'}</div>`}</div>
+    <div class="sect">${ic('help', 'sm')}Vprašanja za oceno</div>
+    <div class="card" style="padding:4px 14px">${shown.map(q => `<div class="q"><div class="qt"><span style="flex:1">${esc(q.text)}</span><span class="kind ${kindL[q.kind][0]}">${kindL[q.kind][1]}${q.pts ? ' · ' + fmtP(q.pts) + ' t' : ''}</span></div>${answer(q)}</div>`).join('')}
+      ${!shown.length ? '<div class="muted" style="padding:12px 0">Ni vprašanj – dodaj jih v zavihku Vprašanja.</div>' : ''}</div>
+    ${absent ? '' : `<label class="lbl">Komentar za zaposlenega (neobvezno)</label><textarea id="ev-note" class="inp" rows="2" style="font-size:15px;resize:vertical">${esc(ev.note || '')}</textarea>`}
+    <div class="card" style="background:var(--dgreen);color:#fff;display:flex;justify-content:space-between;font-weight:800;font-size:17px">${absent ? '<span>Odsoten – dan se ne točkuje</span>' : `<span>Ocena vodje: ${fmtP(sc.pts)} / ${fmtP(sc.max)}</span><span>Skupaj: ${fmtP((f ? f.pts : 0) + sc.pts)} / ${fmtP((f ? f.max : mustMax()) + sc.max)}</span>`}</div>
+    ${r && r.published ? `<div class="warn ok">${ic('eye')}<div>Rezultat je objavljen ${r.publishedAt ? 'ob ' + fmtT(r.publishedAt) : ''}. Če ga spremeniš, se spremeni tudi zaposlenemu.</div></div>` : ''}
+    <div class="rowbtns"><button class="btn ghost sm" id="ev-x">Zapri</button><button class="btn sm" id="ev-s">${ic('check', 'sm')}Shrani</button>
+      ${r && r.published ? `<button class="btn red sm" id="ev-u">${ic('eyeOff', 'sm')}Skrij</button>` : `<button class="btn gold sm" id="ev-p">${ic('send', 'sm')}Shrani in objavi</button>`}</div>`;
+  const m = ov.querySelector('.modal');
+  m.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+    const q = ev.qs[b.dataset.q]; if (!q) return;
+    const v = q.kind === 'scale' ? +b.dataset.v : b.dataset.v;
+    q.ans = q.ans === v ? null : v;
+    const n = m.querySelector('#ev-note'); if (n) ev.note = n.value;
+    const y = m.scrollTop; drawEval(); EV.ov.querySelector('.modal').scrollTop = y;
+  });
+  m.querySelector('#ev-x').onclick = () => ov.close();
+  m.querySelector('#ev-s').onclick = () => saveEval(false);
+  const p = m.querySelector('#ev-p'); if (p) p.onclick = () => saveEval(true);
+  const u = m.querySelector('#ev-u'); if (u) u.onclick = () => dayRef(k, eid).update({ published: false, publishedAt: null }).then(() => { toast('Rezultat je skrit zaposlenemu.', 'ok'); ov.close(); });
+}
+function saveEval(publish) {
+  const { k, eid, ev, ov } = EV, e = S.employees[eid], r = (S.days[k] || {})[eid] || null;
+  const n = ov.querySelector('#ev-note'); if (n) ev.note = n.value.trim();
+  const absent = ev.qs.present && ev.qs.present.ans === 'ne';
+  const open = qArr(ev).filter(q => q.ans == null && (!absent || q.kind === 'present'));
+  if (publish && open.length) return toast(`Odgovori še na ${open.length} ${open.length === 1 ? 'vprašanje' : open.length === 2 ? 'vprašanji' : open.length < 5 ? 'vprašanja' : 'vprašanj'}.`, 'err');
+  ev.absent = absent || null; ev.by = S.user.name; ev.at = nowIso();
+  const up = { ev, name: e.name };
+  if (!r) up.status = 'none';
+  if (publish) { up.published = true; up.publishedAt = nowIso(); }
+  dayRef(k, eid).update(up).then(() => { toast(publish ? `Rezultat je objavljen – ${firstName(e.name)} ga zdaj vidi.` : 'Ocena je shranjena.', 'ok'); ov.close(); });
+}
+function publishAll(k) {
+  const day = S.days[k] || {}, up = {}, at = nowIso(); let n = 0;
+  staff().forEach(e => { const r = day[e.id], t = dayTotal(r); if (r && !r.published && t && (t.absent || t.eDone)) { up[`${e.id}/published`] = true; up[`${e.id}/publishedAt`] = at; n++; } });
+  if (!n) return;
+  confirmBox(`Objavim rezultate za ${n} ${n === 1 ? 'zaposlenega' : 'zaposlenih'}? Vsak vidi samo svojega.`, 'Objavi', () => db.ref(`${SK}/days/${k}`).update(up).then(() => toast('Rezultati so objavljeni.', 'ok')), 'gold');
+}
+
+/* ---------- pregled (samo administrator) ---------- */
+function admOver() {
+  const today = dkey(), n = S.period, keys = [];
+  if (n === 'month') { const d = new Date(); for (let i = 1; i <= d.getDate(); i++) keys.push(dkey(new Date(d.getFullYear(), d.getMonth(), i))); }
+  else for (let i = n - 1; i >= 0; i--) keys.push(addDays(today, -i));
+  const emps = staff();
+  const rows = emps.map(e => {
+    let p = 0, m = 0, sub = 0, days = 0;
+    const cells = keys.map(k => {
+      const r = (S.days[k] || {})[e.id], t = dayTotal(r);
+      if (r && r.status === 'submitted') sub++;
+      if (t && !t.absent && (r.status === 'submitted' || r.ev)) { p += t.pts; m += t.max; days++; }
+      return { k, r, t };
+    });
+    return { e, cells, p, m, sub, days };
+  }).sort((a, b) => b.p - a.p);
+  const colSum = keys.map(k => rows.reduce((s, row) => { const c = row.cells.find(x => x.k === k); return s + (c.t && !c.t.absent ? c.t.pts : 0); }, 0));
+  $('abody').innerHTML = `
+    <div class="seg" style="margin-bottom:12px">${[[7, 'Zadnjih 7 dni'], [14, '14 dni'], [30, '30 dni'], ['month', 'Ta mesec']].map(([v, l]) => `<button class="${S.period === v ? 'on' : ''}" onclick="S.period=${typeof v === 'number' ? v : "'month'"};renderAdmin()">${l}</button>`).join('')}</div>
+    ${rows.length ? `<div class="sect">${ic('trophy', 'sm')}Lestvica</div>
+    <div class="card">${rows.map((row, i) => `<div class="trow"><span><span class="rank ${i < 3 && row.p > 0 ? 'r' + (i + 1) : ''}">${i + 1}</span>${esc(row.e.name)}</span><span class="c">${fmtP(row.p)} / ${fmtP(row.m)} <span class="muted" style="font-weight:600">· ${row.m ? Math.round(row.p / row.m * 100) : 0} % · oddano ${row.sub}/${keys.length}</span></span></div>`).join('')}</div>
+    <div class="sect">${ic('table', 'sm')}Točke po dnevih <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">· rumeno = še ni objavljeno · tapni celico za oceno</span></div>
+    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Zaposleni</th>${keys.map(k => `<th>${fmtDow(k)}<br>${fmtShort(k)}</th>`).join('')}<th>Skupaj</th></tr></thead><tbody>
+      ${rows.map(row => `<tr><td>${esc(row.e.name)}</td>${row.cells.map(c => {
+        const t = c.t, r = c.r;
+        const txt = !r ? '<span class="np">–</span>' : t.absent ? '<span class="np">ods.</span>' : r.status !== 'submitted' && !r.ev ? '<span class="np">✕</span>' : `<span class="${r.published ? '' : 'unpub'}">${fmtP(t.pts)}</span>`;
+        return `<td class="cell" onclick="S.date='${c.k}';openEval('${c.k}','${row.e.id}')">${txt}</td>`;
+      }).join('')}<td class="sum">${fmtP(row.p)}</td></tr>`).join('')}
+      <tr><td>Vsi skupaj</td>${colSum.map(v => `<td class="sum">${v ? fmtP(v) : '<span class="np">–</span>'}</td>`).join('')}<td class="sum">${fmtP(colSum.reduce((a, b) => a + b, 0))}</td></tr>
+    </tbody></table></div>` : `<div class="card empty">${ic('users')}<div>Ni zaposlenih.</div></div>`}`;
+}
+
+/* ---------- naloge ---------- */
+function admTasks() {
+  const sect = (type, title, icon, hint) => {
+    const list = taskList(type);
+    return `<div class="sect">${ic(icon, 'sm')}${title}</div><div class="card">
+      ${list.length ? list.map((t, i) => `<div class="trow-ed"><div class="g"><b>${esc(t.name)}</b><small>do ${t.max}× · ${fmtP(t.pts)} t na izvedbo · največ ${fmtP(t.max * t.pts)} t</small></div>
+        <button class="ibt" onclick="moveTask('${t.id}',-1)" ${i === 0 ? 'disabled' : ''}>${ic('up', 'sm')}</button><button class="ibt" onclick="moveTask('${t.id}',1)" ${i === list.length - 1 ? 'disabled' : ''}>${ic('down', 'sm')}</button>
+        <button class="ibt" onclick="editTask('${t.id}')">${ic('edit', 'sm')}</button></div>`).join('') : `<div class="muted">${hint}</div>`}
+      <button class="btn ghost block sm" style="margin-top:10px" onclick="editTask(null,'${type}')">${ic('plus', 'sm')}Dodaj ${type === 'must' ? 'obvezno' : 'dodatno'} nalogo</button></div>`;
+  };
+  const empty = !taskList().length && !Object.keys(S.questions).length;
+  $('abody').innerHTML = (empty ? `<div class="warn info">${ic('sparkle')}<div style="flex:1">Še ni nalog in vprašanj. Lahko začneš s primeri in jih potem urediš.<button class="btn sm" style="margin-top:8px;display:flex" onclick="seedExamples()">${ic('gift', 'sm')}Naloži primere</button></div></div>` : '')
+    + `<div class="warn info">${ic('info')}<div>Obvezne naloge ima vsak zaposleni že na seznamu, dodatne si doda s +. Spremembe veljajo za obrazce, ki še niso oddani.</div></div>`
+    + sect('must', 'Obvezne naloge', 'list', 'Ni obveznih nalog.') + sect('extra', 'Dodatne naloge', 'gift', 'Ni dodatnih nalog.')
+    + `<div class="sect">${ic('clock', 'sm')}Obrazec</div><div class="card"><div class="setrow"><span>Obrazec je na voljo od</span><div class="num"><button onclick="setCfg('openHour',Math.max(0,S.cfg.openHour-1))">−</button><b>${pad2(S.cfg.openHour)}:00</b><button onclick="setCfg('openHour',Math.min(23,S.cfg.openHour+1))">+</button></div></div><div class="muted">do polnoči istega dne</div></div>`;
+}
+function editTask(id, type) {
+  const t = id ? Object.assign({}, S.tasks[id]) : { name: '', type: type || 'must', max: 1, pts: 1 };
+  const ov = openModal('');
+  const draw = () => {
+    ov.querySelector('.modal').innerHTML = `<h3>${ic(id ? 'edit' : 'plus')}${id ? 'Uredi nalogo' : 'Nova naloga'}</h3>
+      <label class="lbl" style="margin-top:10px">Ime naloge</label><input id="tk-n" class="inp" maxlength="60" value="${esc(t.name)}" placeholder="npr. Zložene police">
+      <div class="lbl">Vrsta</div><div class="seg"><button data-ty="must" class="${t.type === 'must' ? 'on' : ''}">Obvezna</button><button data-ty="extra" class="${t.type === 'extra' ? 'on' : ''}">Dodatna</button></div>
+      <div class="card" style="background:var(--soft);box-shadow:none;margin-top:12px;padding:4px 14px">
+        <div class="setrow"><span>Največkrat na dan</span><div class="num"><button data-k="max" data-d="-1">−</button><b>${t.max}×</b><button data-k="max" data-d="1">+</button></div></div>
+        <div class="setrow"><span>Točke na izvedbo</span><div class="num"><button data-k="pts" data-d="-0.5">−</button><b>${fmtP(t.pts)}</b><button data-k="pts" data-d="0.5">+</button></div></div>
+        <div class="setrow"><span>Največ točk na dan</span><b>${fmtP(t.max * t.pts)}</b></div></div>
+      <div class="rowbtns">${id ? `<button class="btn red sm" id="tk-d">${ic('trash', 'sm')}Izbriši</button>` : ''}<button class="btn ghost sm" id="tk-x">Prekliči</button><button class="btn sm" id="tk-ok">${ic('check', 'sm')}Shrani</button></div>`;
+    const m = ov.querySelector('.modal'), keep = () => { t.name = m.querySelector('#tk-n').value; };
+    m.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { keep(); t.type = b.dataset.ty; draw(); });
+    m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { keep(); const k = b.dataset.k; t[k] = k === 'max' ? Math.max(1, Math.min(10, t.max + +b.dataset.d)) : Math.max(0.5, Math.min(50, r1(t.pts + +b.dataset.d))); draw(); });
+    m.querySelector('#tk-x').onclick = () => ov.close();
+    m.querySelector('#tk-ok').onclick = () => {
+      keep(); const name = t.name.trim(); if (!name) return toast('Vpiši ime naloge.', 'err');
+      const nid = id || db.ref(SK + '/tasks').push().key;
+      const order = id ? (t.order || 0) : (Math.max(0, ...taskList(t.type).map(x => x.order || 0)) + 1);
+      db.ref(`${SK}/tasks/${nid}`).set({ id: nid, name, type: t.type, max: t.max, pts: t.pts, order, active: true }).then(() => { ov.close(); toast('Naloga je shranjena.', 'ok'); });
+    };
+    const d = m.querySelector('#tk-d'); if (d) d.onclick = () => confirmBox(`Izbrišem nalogo <b>${esc(t.name)}</b>? Že oddani obrazci ostanejo nespremenjeni.`, 'Izbriši', () => { db.ref(`${SK}/tasks/${id}`).remove(); ov.close(); });
+  };
+  draw();
+  setTimeout(() => { const i = ov.querySelector('#tk-n'); if (i && !id) i.focus(); }, 60);
+}
+function moveTask(id, dir) {
+  const t = S.tasks[id]; if (!t) return;
+  const list = taskList(t.type), i = list.findIndex(x => x.id === id), j = i + dir; if (j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  const up = {}; list.forEach((x, n) => { up[`${x.id}/order`] = n + 1; }); db.ref(SK + '/tasks').update(up);
+}
+const setCfg = (k, v) => db.ref(`${SK}/config/${k}`).set(v);
+
+/* ---------- vprašanja ---------- */
+function admQs() {
+  const list = Object.values(S.questions).filter(q => q && q.id).sort((a, b) => (a.text || '').localeCompare(b.text || '', 'sl'));
+  const num = (k, label, min, max, step, unit = '') => `<div class="setrow"><span>${label}</span><div class="num"><button onclick="setCfg('${k}',Math.max(${min},r1(S.cfg.${k}-${step})))">−</button><b>${fmtP(S.cfg[k])}${unit}</b><button onclick="setCfg('${k}',Math.min(${max},r1(S.cfg.${k}+${step})))">+</button></div></div>`;
+  $('abody').innerHTML = `<div class="warn info">${ic('info')}<div>Vsak dan aplikacija za vsakega zaposlenega pripravi nekaj vprašanj: preveri nekaj nalog, ki jih je označil (ali ni), in izbere nekaj splošnih vprašanj spodaj. {ime} se zamenja z imenom zaposlenega.</div></div>
+    <div class="sect">${ic('settings', 'sm')}Vsak dan na zaposlenega</div>
+    <div class="card" style="padding:4px 14px">${num('qVerify', 'Vprašanj za preverjanje nalog', 0, 6, 1)}${num('verifyPts', 'Točke na preverjanje', 0.5, 20, 0.5)}${num('qGeneral', 'Splošnih vprašanj', 0, 10, 1)}</div>
+    <div class="sect">${ic('help', 'sm')}Splošna vprašanja (${list.length})</div>
+    <div class="card">${list.length ? list.map(q => `<div class="trow-ed"><div class="g"><b style="font-weight:600;${q.active === false ? 'opacity:.45' : ''}">${esc(q.text)}</b><small>${q.kind === 'scale' ? 'ocena 1–5 zvezdic' : 'da / ne'} · ${fmtP(q.pts)} t${q.active === false ? ' · izklopljeno' : ''}</small></div><button class="ibt" onclick="editQ('${q.id}')">${ic('edit', 'sm')}</button></div>`).join('') : '<div class="muted">Ni vprašanj.</div>'}
+      <button class="btn ghost block sm" style="margin-top:10px" onclick="editQ(null)">${ic('plus', 'sm')}Dodaj vprašanje</button></div>`;
+}
+function editQ(id) {
+  const q = id ? Object.assign({}, S.questions[id]) : { text: '', kind: 'scale', pts: 5, active: true };
+  const ov = openModal('');
+  const draw = () => {
+    ov.querySelector('.modal').innerHTML = `<h3>${ic('help')}${id ? 'Uredi vprašanje' : 'Novo vprašanje'}</h3>
+      <label class="lbl" style="margin-top:10px">Vprašanje</label><textarea id="q-t" class="inp" rows="2" maxlength="160" style="font-size:16px;resize:vertical" placeholder="npr. Kako prijazen/prijazna je bil(a) {ime} do strank?">${esc(q.text)}</textarea>
+      <div class="lbl">Odgovor</div><div class="seg"><button data-k="scale" class="${q.kind === 'scale' ? 'on' : ''}">Ocena 1–5</button><button data-k="yesno" class="${q.kind === 'yesno' ? 'on' : ''}">Da / Ne</button></div>
+      <div class="card" style="background:var(--soft);box-shadow:none;margin-top:12px;padding:4px 14px">
+        <div class="setrow"><span>Največ točk</span><div class="num"><button data-p="-0.5">−</button><b>${fmtP(q.pts)}</b><button data-p="0.5">+</button></div></div>
+        <button class="setrow" style="width:100%" data-a="1"><span>Vprašanje je v uporabi</span><b style="color:${q.active !== false ? 'var(--green)' : 'var(--red)'}">${q.active !== false ? 'Da' : 'Ne'}</b></button></div>
+      <div class="rowbtns">${id ? `<button class="btn red sm" id="q-d">${ic('trash', 'sm')}Izbriši</button>` : ''}<button class="btn ghost sm" id="q-x">Prekliči</button><button class="btn sm" id="q-ok">${ic('check', 'sm')}Shrani</button></div>`;
+    const m = ov.querySelector('.modal'), keep = () => { q.text = m.querySelector('#q-t').value; };
+    m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { keep(); q.kind = b.dataset.k; draw(); });
+    m.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { keep(); q.pts = Math.max(0.5, Math.min(50, r1(q.pts + +b.dataset.p))); draw(); });
+    m.querySelector('[data-a]').onclick = () => { keep(); q.active = q.active === false; draw(); };
+    m.querySelector('#q-x').onclick = () => ov.close();
+    m.querySelector('#q-ok').onclick = () => { keep(); const text = q.text.trim(); if (!text) return toast('Vpiši vprašanje.', 'err'); const nid = id || db.ref(SK + '/questions').push().key; db.ref(`${SK}/questions/${nid}`).set({ id: nid, text, kind: q.kind, pts: q.pts, active: q.active !== false }).then(() => ov.close()); };
+    const d = m.querySelector('#q-d'); if (d) d.onclick = () => confirmBox('Izbrišem vprašanje? Že oddane ocene ostanejo.', 'Izbriši', () => { db.ref(`${SK}/questions/${id}`).remove(); ov.close(); });
+  };
+  draw();
+}
+function seedExamples() {
+  const up = {}; let o = 0;
+  const T = (name, type, max, pts) => { const id = db.ref(SK + '/tasks').push().key; up['tasks/' + id] = { id, name, type, max, pts, order: ++o, active: true }; };
+  T('Pospravljeno delovno mesto', 'must', 1, 2); T('Zložene in urejene police', 'must', 3, 1); T('Pobrisan pult in blagajna', 'must', 2, 1); T('Preverjeni roki trajanja', 'must', 1, 3);
+  T('Pomoč sodelavcu', 'extra', 3, 1.5); T('Prevzem in razpis dostave', 'extra', 2, 2); T('Čiščenje izložbe', 'extra', 1, 3); T('Urejanje skladišča', 'extra', 2, 2.5);
+  const Q = (text, kind, pts) => { const id = db.ref(SK + '/questions').push().key; up['questions/' + id] = { id, text, kind, pts, active: true }; };
+  Q('Kako prijazen/prijazna je bil(a) {ime} danes do strank?', 'scale', 5); Q('Je bil(a) {ime} danes točen/točna?', 'yesno', 2);
+  Q('Kako urejeno je {ime} pustil(a) svoje delovno mesto?', 'scale', 5); Q('Kako dobro je {ime} danes sodeloval(a) s sodelavci?', 'scale', 5);
+  Q('Je {ime} upošteval(a) navodila vodje?', 'yesno', 3); Q('Kako samoiniciativen/samoiniciativna je bil(a) {ime} danes?', 'scale', 4);
+  db.ref(SK).update(up).then(() => toast('Primeri so naloženi – uredi jih po svoje.', 'ok'));
+}
+
+/* =====================================================================
+   ZAGON
+   ===================================================================== */
+$('app').innerHTML = '<div class="spinner"></div>';
+LOADED = true; boot();
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
