@@ -133,6 +133,10 @@ input,select,textarea{font-family:inherit}
 .trow{display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--soft);font-size:15px}
 .trow:last-child{border-bottom:none}
 .trow .c{white-space:nowrap;font-weight:700}
+.caprow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:10px 2px;border-bottom:1px solid #dfe7e0;font-size:15px}
+.caprow .cn{grid-column:1/-1;font-weight:600}
+.caprow .c{font-weight:800;white-space:nowrap;text-align:right}
+.capn{gap:6px}.capn button{width:32px;height:32px;font-size:18px;border-radius:9px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.08)}.capn b{min-width:30px;font-size:15px}
 .minic{display:inline-flex;gap:3px;vertical-align:-2px;margin-right:6px}
 .minic i{width:10px;height:10px;border-radius:50%;border:1.5px solid #c5d3c8}.minic i.on{background:var(--green);border-color:var(--green)}
 .tbl-wrap{overflow:auto;background:#fff;border-radius:16px;box-shadow:0 1px 3px rgba(20,60,30,.06);max-height:70vh}
@@ -260,6 +264,8 @@ const fmtDow = k => cap(DAYS[kdate(k).getDay()]).slice(0, 3);
 const fmtT = iso => { const d = new Date(iso); return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`; };
 const r1 = n => Math.round(n * 10) / 10;
 const fmtP = n => String(r1(n || 0)).replace('.', ',');
+const pct = (p, m) => m ? Math.round(p / m * 100) + ' %' : '–';
+const ptsWord = n => { n = r1(n); if (n % 1) return 'točke'; const m = n % 100; return m === 1 ? 'točka' : m === 2 ? 'točki' : m === 3 || m === 4 ? 'točke' : 'točk'; };
 const initials = n => (n || '?').split(/\s+/).map(x => x[0]).slice(0, 2).join('').toUpperCase();
 const firstName = n => (n || '').split(/\s+/)[0];
 function toast(msg, type = '') {
@@ -304,9 +310,11 @@ const taskList = type => Object.values(S.tasks).filter(t => t && t.id && t.activ
 const staff = () => Object.values(S.employees).filter(e => e && e.id && e.role !== 'admin').sort((a, b) => (a.name || '').localeCompare(b.name || '', 'sl'));
 const dayRef = (date, eid) => db.ref(`${SK}/days/${date}/${eid}`);
 /* točke iz obrazca (shranjeni podatki o nalogi ob oddaji ostanejo nespremenjeni) */
+const capOf = it => it.cap != null ? Math.min(it.cap, it.max || 0) : (it.max || 0);
 function formScore(rec) {
   let pts = 0, max = 0;
-  Object.values((rec && rec.items) || {}).forEach(it => { if (!it) return; const n = (it.d || '').split('').filter(x => x === '1').length; pts += n * (it.pts || 0); max += (it.max || 0) * (it.pts || 0); });
+  // cap = kolikokrat je bila naloga ta dan sploh mogoča (določi administrator pri ocenjevanju); privzeto največ
+  Object.values((rec && rec.items) || {}).forEach(it => { if (!it) return; const cap = capOf(it), n = Math.min(cap, (it.d || '').split('').filter(x => x === '1').length); pts += n * (it.pts || 0); max += cap * (it.pts || 0); });
   return { pts, max };
 }
 function evalScore(ev) {
@@ -509,7 +517,7 @@ function resultCard(k, rec) {
   if (t.absent) return `<div class="card"><div class="muted">${fmtLong(k)}: odsotnost.</div></div>`;
   // zaposleni vidi samo skupne točke dneva (brez razčlenitve)
   return `<div class="card big-score"><div class="star-badge">${ic('star')}</div>
-      <div class="n">${fmtP(t.pts)}<small> / ${fmtP(t.max)}</small></div><div class="l">točk · ${fmtLong(k)}</div></div>
+      <div class="n">${fmtP(t.pts)}<small> / ${fmtP(t.max)}</small></div><div class="l">točk · ${pct(t.pts, t.max)} · ${fmtLong(k)}</div></div>
 `;
 }
 function ansLabel(q) {
@@ -522,10 +530,10 @@ function empHistory() {
   if (!keys.length) { $('ebody').innerHTML = `<div class="card empty">${ic('trophy')}<div>Tukaj se bodo pokazali tvoji rezultati.</div></div>`; return; }
   const pub = keys.filter(k => S.myDays[k].published);
   const sum = pub.reduce((a, k) => { const t = dayTotal(S.myDays[k]); if (t && !t.absent) { a.p += t.pts; a.m += t.max; } return a; }, { p: 0, m: 0 });
-  $('ebody').innerHTML = (pub.length ? `<div class="card big-score" style="padding:18px"><div class="n" style="font-size:44px">${fmtP(sum.p)}<small> / ${fmtP(sum.m)}</small></div><div class="l">moje točke v zadnjih 45 dneh (objavljeni dnevi)</div></div>` : '') +
+  $('ebody').innerHTML = (pub.length ? `<div class="card big-score" style="padding:18px"><div class="n" style="font-size:44px">${fmtP(sum.p)}<small> / ${fmtP(sum.m)}</small></div><div class="l" style="margin-top:2px">${pct(sum.p, sum.m)}</div><div class="l">moje točke v zadnjih 45 dneh (objavljeni dnevi)</div></div>` : '') +
     `<div class="card">${keys.map(k => {
       const r = S.myDays[k], t = dayTotal(r), f = formScore(r);
-      const right = r.published && t && !t.absent ? `<span class="chip ok">${fmtP(t.pts)} / ${fmtP(t.max)}</span>` : r.published && t && t.absent ? '<span class="chip">odsotnost</span>' : r.status === 'submitted' ? '<span class="chip yel">čaka na objavo</span>' : '<span class="chip red">ni oddano</span>';
+      const right = r.published && t && !t.absent ? `<span class="chip ok">${fmtP(t.pts)} / ${fmtP(t.max)} · ${pct(t.pts, t.max)}</span>` : r.published && t && t.absent ? '<span class="chip">odsotnost</span>' : r.status === 'submitted' ? '<span class="chip yel">čaka na objavo</span>' : '<span class="chip red">ni oddano</span>';
       return `<button class="hist" onclick="empDay('${k}')"><div class="d"><b>${fmtLong(k)}</b><small>${r.status === 'submitted' ? 'oddano ob ' + fmtT(r.submittedAt) : 'obrazec ni bil oddan'}</small></div>${right}</button>`;
     }).join('')}</div>`;
 }
@@ -570,7 +578,7 @@ function admEval() {
       const st = !r ? '<span class="chip red">ni obrazca</span>' : r.status === 'submitted' ? `<span class="chip ok">${ic('check', 'sm')}oddano ${fmtT(r.submittedAt)}</span>` : '<span class="chip yel">osnutek – ni oddano</span>';
       const ev = t && t.absent ? '<span class="chip">odsoten</span>' : t && t.eDone ? '<span class="chip blue">ocenjeno</span>' : r && r.ev ? '<span class="chip yel">ocena v teku</span>' : '<span class="chip">ni ocenjeno</span>';
       const pub = r && r.published ? `<span class="chip gold">${ic('eye', 'sm')}objavljeno</span>` : '';
-      const tot = t && !t.absent ? `<div class="tot">${fmtP(t.pts)}<small>/ ${fmtP(t.max)} ${t.eDone ? '' : '(brez vprašanj)'}</small></div>` : '';
+      const tot = t && !t.absent ? `<div class="tot">${pct(t.pts, t.max)}<small>${fmtP(t.pts)} / ${fmtP(t.max)} t${t.eDone ? '' : ' · brez komentarjev'}</small></div>` : '';
       return `<button class="emp" onclick="openEval('${k}','${e.id}')"><span class="av">${initials(e.name)}</span><span class="g"><b>${esc(e.name)}</b><span class="chips">${st}${ev}${pub}</span></span>${tot}</button>`;
     }).join('')}`;
 }
@@ -578,6 +586,7 @@ function admEval() {
 /* VPRAŠANJA SESTAVI RAČUNALNIK – iz oddanega obrazca, izpuščenih nalog, primerjave s prejšnjimi dnevi,
    časa oddaje … Vsako možno vprašanje dobi pomembnost; izberejo se najpomembnejša (in vsaj eno splošno). */
 const fItems = r => Object.entries((r && r.items) || {}).filter(([, it]) => it).map(([id, it]) => Object.assign({ id, n: (it.d || '').split('').filter(x => x === '1').length }, it));
+const ticksOf = r => fItems(r).reduce((a, it) => a + it.n, 0);
 const ratioOf = r => { const f = formScore(r); return f.max ? f.pts / f.max : 0; };
 function genQuestions(k, e, r) {
   const rnd = seeded(k + e.id), nm = firstName(e.name), P = S.cfg.qPts, N = S.cfg.qCount, cand = [];
@@ -602,11 +611,12 @@ function genQuestions(k, e, r) {
       it.n > 1 ? `Ali je ${nm} res ${it.n}× opravil(a) »${it.name}«?` : `Ali je ${nm} res opravil(a) »${it.name}«?`));
     done.filter(it => it.type === 'extra').forEach(it => C(3.5, 'open', 'e_' + it.id, `${nm} si je sam(a) dodal(a) nalogo »${it.name}«. Kako dobro jo je opravil(a)?`));
     // primerjava s prejšnjimi dnevi
-    const ratio = ratioOf(r);
-    if (prevSub.length >= 3) {
-      const avg = prevSub.reduce((a, x) => a + ratioOf(x.r), 0) / prevSub.length;
-      if (ratio - avg > 0.25) C(7, 'verify', 'up', `${nm} je danes označil(a) precej več kot običajno (${Math.round(ratio * 100)} % namesto okoli ${Math.round(avg * 100)} %). Je bil(a) res tako priden/pridna?`);
-      if (avg - ratio > 0.25) C(6.5, 'open', 'down', `${nm} je danes naredil(a) manj kot običajno (${Math.round(ratio * 100)} % namesto okoli ${Math.round(avg * 100)} %). Kaj je bilo drugače?`);
+    const ratio = ratioOf(r), tk = ticksOf(r);
+    if (prevSub.length >= 3) {   // primerjava z njegovim/njenim običajnim dnem
+      const avg = prevSub.reduce((a, x) => a + ticksOf(x.r), 0) / prevSub.length, av = Math.round(avg * 10) / 10;
+      const izv = n => { n = Math.round(n); return n + (n % 100 === 1 ? ' izvedbo' : n % 100 === 2 ? ' izvedbi' : n % 100 === 3 || n % 100 === 4 ? ' izvedbe' : ' izvedb'); };
+      if (tk >= avg * 1.5 && tk - avg >= 2) C(7, 'verify', 'up', `${nm} je danes označil(a) precej več kot običajno (${izv(tk)}, običajno okoli ${String(av).replace('.', ',')}). Je bil(a) res tako priden/pridna?`);
+      if (tk <= avg * 0.6 && avg - tk >= 2) C(6.5, 'open', 'down', `${nm} je danes naredil(a) manj kot običajno (${izv(tk)}, običajno okoli ${String(av).replace('.', ',')}). Kaj je bilo drugače?`);
     }
     if (ratio >= 0.999 && prevSub.slice(0, 3).length === 3 && prevSub.slice(0, 3).every(x => ratioOf(x.r) >= 0.999)) C(7.5, 'verify', 'allmax', `${nm} že nekaj dni zapored označi čisto vse. Je res vse opravil(a)?`);
     // pozna oddaja
@@ -716,7 +726,11 @@ function drawEval() {
     : `<textarea class="inp ans-t" data-t="${q.id}" rows="2" placeholder="${q.kind === 'scale' || q.kind === 'open' ? 'Opiši s svojimi besedami …' : 'Da / ne in zakaj …'}">${esc(q.ans || '')}</textarea><div id="ana-${q.id}">${analysisHTML(q)}</div>`;
   ov.querySelector('.modal').innerHTML = `<h3>${ic('user')}${esc(e.name)}</h3><div class="muted">${fmtLong(k)}</div>
     <div class="sect" style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">${ic('list', 'sm')}Obrazec${r && r.editedBy ? ' <span class="chip blue" style="text-transform:none;letter-spacing:0">uredil(a) ' + esc(r.editedBy) + '</span>' : ''}</span>${EV.edit ? '' : `<button class="btn ghost sm" id="ef-open" style="text-transform:none;letter-spacing:0">${ic('edit', 'sm')}Uredi</button>`}</div>
-    ${EV.edit ? editFormHTML() : `<div class="card" style="background:var(--soft);box-shadow:none">${f ? items.map(it => { const d = (it.d || '').split(''); return `<div class="trow"><span><span class="minic">${d.map(x => `<i class="${x === '1' ? 'on' : ''}"></i>`).join('')}</span>${esc(it.name)}${it.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</span><span class="c">${fmtP(d.filter(x => x === '1').length * it.pts)} / ${fmtP(it.max * it.pts)}</span></div>`; }).join('') + `<div class="trow" style="font-weight:900"><span>Skupaj obrazec</span><span class="c">${fmtP(f.pts)} / ${fmtP(f.max)}</span></div>` : `<div class="muted">${r ? 'Obrazec je ostal neoddan (osnutek) – točke iz obrazca: 0.' : 'Obrazec ni bil oddan.'}</div>`}</div>`}
+    ${EV.edit ? editFormHTML() : `<div class="card" style="background:var(--soft);box-shadow:none">${f ? Object.entries(r.items || {}).filter(([, it]) => it).map(([id, it]) => { const d = (it.d || '').split(''), cap = capOf(it), n = Math.min(cap, d.filter(x => x === '1').length);
+      return `<div class="caprow"><span class="cn"><span class="minic">${d.map(x => `<i class="${x === '1' ? 'on' : ''}"></i>`).join('')}</span>${esc(it.name)}${it.type === 'extra' ? '<span class="tag">dodatna</span>' : ''}</span>
+        <span class="num capn" title="Kolikokrat je bilo danes mogoče"><span class="muted" style="font-size:12.5px;margin-right:2px">možno danes</span><button data-cap="${id}" data-d="-1" ${cap <= 0 ? 'disabled' : ''}>−</button><b>${cap}×</b><button data-cap="${id}" data-d="1" ${cap >= it.max ? 'disabled' : ''}>+</button></span>
+        <span class="c">${cap ? fmtP(n * it.pts) + ' / ' + fmtP(cap * it.pts) + ' t' : '<span class="muted">ne šteje</span>'}</span></div>`; }).join('') + `<div class="trow" style="font-weight:900"><span>Skupaj obrazec</span><span class="c">${fmtP(f.pts)} / ${fmtP(f.max)} t · ${pct(f.pts, f.max)}</span></div>` : `<div class="muted">${r ? 'Obrazec je ostal neoddan (osnutek) – točke iz obrazca: 0.' : 'Obrazec ni bil oddan.'}</div>`}</div>`}
+    ${f && !EV.edit ? `<div class="muted" style="font-size:12.5px;margin:-4px 2px 6px">Pri vsaki nalogi nastavi, kolikokrat je bila danes sploh mogoča – iz tega se izračunajo možne točke in odstotek. 0× = danes ne šteje.</div>` : ''}
     <div class="sect">${ic('edit', 'sm')}Komentarji</div>
     <div class="warn info" style="margin-bottom:8px">${ic('info')}<div>Na vsako vprašanje odgovori s svojimi besedami. Računalnik komentar analizira in sam izračuna točke. Zaposleni komentarjev ne vidi – po objavi vidi samo skupne točke.</div></div>
     <div class="card" style="padding:4px 14px">${shown.map(q => `<div class="q"><div class="qt"><span style="flex:1">${esc(q.text)}</span><span class="kind ${kindL[q.kind][0]}">${kindL[q.kind][1]}${q.pts ? ' · ' + fmtP(q.pts) + ' t' : ''}</span></div>${answer(q)}</div>`).join('')}
@@ -730,7 +744,7 @@ function drawEval() {
     const el = m.querySelector('#ev-tot'); if (!el) return;
     if (absent) { el.innerHTML = '<span>Odsoten – dan se ne točkuje</span>'; return; }
     const sc = evalScore({ qs: Object.fromEntries(qArr(ev).filter(q => q.kind !== 'present').map(q => [q.id, q])) });
-    el.innerHTML = `<span>Komentarji: ${fmtP(sc.pts)} / ${fmtP(sc.max)}</span><span>Skupaj: ${fmtP((f ? f.pts : 0) + sc.pts)} / ${fmtP((f ? f.max : mustMax()) + sc.max)}</span>`;
+    el.innerHTML = `<span>Obrazec ${fmtP(f ? f.pts : 0)} / ${fmtP(f ? f.max : mustMax())} · komentarji ${fmtP(sc.pts)} / ${fmtP(sc.max)}</span><span>Skupaj ${fmtP((f ? f.pts : 0) + sc.pts)} / ${fmtP((f ? f.max : mustMax()) + sc.max)} · ${pct((f ? f.pts : 0) + sc.pts, (f ? f.max : mustMax()) + sc.max)}</span>`;
   };
   updTot();
   // tipkanje: analiza sproti, brez prerisovanja (polje ne izgubi fokusa)
@@ -745,6 +759,13 @@ function drawEval() {
     const y = m.scrollTop; drawEval(); EV.ov.querySelector('.modal').scrollTop = y;
   });
   bindEditForm(m);
+  m.querySelectorAll('[data-cap]').forEach(b => b.onclick = () => {
+    const rec = (S.days[k] || {})[eid], it = rec && rec.items && rec.items[b.dataset.cap]; if (!it) return;
+    const v = Math.max(0, Math.min(it.max, capOf(it) + +b.dataset.d));
+    it.cap = v === it.max ? null : v;
+    dayRef(k, eid).child(`items/${b.dataset.cap}/cap`).set(it.cap);
+    redrawEval();
+  });
   m.querySelector('#ev-x').onclick = () => ov.close();
   m.querySelector('#ev-s').onclick = () => saveEval(false);
   const p = m.querySelector('#ev-p'); if (p) p.onclick = () => saveEval(true);
@@ -758,10 +779,10 @@ function editFormHTML() {
       <div class="circles">${d.map((x, i) => `<button class="circ ${x === '1' ? 'on' : ''}" data-ec="${id}" data-i="${i}">${ic('check')}</button>`).join('')}</div>
       ${it.type === 'extra' ? `<button class="rmb" data-er="${id}" title="Odstrani">${ic('x', 'sm')}</button>` : ''}</div>`; }).join('');
   const more = taskList('extra').filter(t => !E.items[t.id]);
-  let pts = 0, max = 0; ids.forEach(id => { const it = E.items[id]; pts += it.d.split('').filter(x => x === '1').length * it.pts; max += it.max * it.pts; });
+  const fs = formScore({ items: E.items }), pts = fs.pts, max = fs.max;
   return `<div class="card" style="border:2px solid var(--green)">${rows || '<div class="muted">Ni nalog.</div>'}
     ${more.length ? `<div class="lbl" style="margin-top:10px">Dodaj dodatno nalogo</div><div class="chips" style="display:flex;gap:6px;flex-wrap:wrap">${more.map(t => `<button class="chip" data-ea="${t.id}" style="padding:7px 11px;font-size:13.5px">${ic('plus', 'sm')}${esc(t.name)}</button>`).join('')}</div>` : ''}
-    <div class="trow" style="font-weight:900;margin-top:8px"><span>Skupaj obrazec</span><span class="c">${fmtP(pts)} / ${fmtP(max)}</span></div>
+    <div class="trow" style="font-weight:900;margin-top:8px"><span>Skupaj obrazec</span><span class="c">${fmtP(pts)} / ${fmtP(max)} t</span></div>
     ${E.wasSubmitted ? '' : '<div class="warn" style="margin:8px 0 0">' + ic('info') + '<div>Obrazec ni bil oddan – ob shranjevanju bo označen kot oddan.</div></div>'}
     <div class="rowbtns"><button class="btn ghost sm" id="ef-x">Prekliči</button><button class="btn sm" id="ef-s">${ic('check', 'sm')}Shrani obrazec</button></div></div>`;
 }
@@ -788,7 +809,7 @@ function bindEditForm(m) {
   m.querySelector('#ef-x').onclick = () => { EV.edit = null; redrawEval(); };
   m.querySelector('#ef-s').onclick = () => {
     const { k, eid, ev } = EV, r = (S.days[k] || {})[eid] || {}, e = S.employees[eid];
-    let pts = 0, max = 0; Object.values(E.items).forEach(it => { pts += it.d.split('').filter(x => x === '1').length * it.pts; max += it.max * it.pts; });
+    const fs = formScore({ items: E.items }), pts = fs.pts, max = fs.max;
     const rec = Object.assign({}, r, { items: E.items, status: 'submitted', submittedAt: r.submittedAt || nowIso(), formPts: pts, formMax: max, editedBy: S.user.name, editedAt: nowIso(), name: e.name });
     const up = { items: E.items, status: 'submitted', submittedAt: rec.submittedAt, formPts: pts, formMax: max, editedBy: S.user.name, editedAt: rec.editedAt, name: e.name };
     // če na vprašanja še ni odgovorov, jih računalnik sestavi znova glede na popravljen obrazec
@@ -838,7 +859,7 @@ function admOver() {
   $('abody').innerHTML = `
     <div class="seg" style="margin-bottom:12px">${[[7, 'Zadnjih 7 dni'], [14, '14 dni'], [30, '30 dni'], ['month', 'Ta mesec']].map(([v, l]) => `<button class="${S.period === v ? 'on' : ''}" onclick="S.period=${typeof v === 'number' ? v : "'month'"};renderAdmin()">${l}</button>`).join('')}</div>
     ${rows.length ? `<div class="sect">${ic('trophy', 'sm')}Lestvica</div>
-    <div class="card">${rows.map((row, i) => `<div class="trow"><span><span class="rank ${i < 3 && row.p > 0 ? 'r' + (i + 1) : ''}">${i + 1}</span>${esc(row.e.name)}</span><span class="c">${fmtP(row.p)} / ${fmtP(row.m)} <span class="muted" style="font-weight:600">· ${row.m ? Math.round(row.p / row.m * 100) : 0} % · oddano ${row.sub}/${keys.length}</span></span></div>`).join('')}</div>
+    <div class="card">${rows.map((row, i) => `<div class="trow"><span><span class="rank ${i < 3 && row.p > 0 ? 'r' + (i + 1) : ''}">${i + 1}</span>${esc(row.e.name)}</span><span class="c">${pct(row.p, row.m)} <span class="muted" style="font-weight:600">· ${fmtP(row.p)} / ${fmtP(row.m)} t · oddano ${row.sub}/${keys.length}</span></span></div>`).join('')}</div>
     <div class="sect">${ic('table', 'sm')}Točke po dnevih <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:600">· rumeno = še ni objavljeno · tapni celico za oceno</span></div>
     <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Zaposleni</th>${keys.map(k => `<th>${fmtDow(k)}<br>${fmtShort(k)}</th>`).join('')}<th>Skupaj</th></tr></thead><tbody>
       ${rows.map(row => `<tr><td>${esc(row.e.name)}</td>${row.cells.map(c => {
@@ -855,7 +876,7 @@ function admTasks() {
   const sect = (type, title, icon, hint) => {
     const list = taskList(type);
     return `<div class="sect">${ic(icon, 'sm')}${title}</div><div class="card">
-      ${list.length ? list.map((t, i) => `<div class="trow-ed"><div class="g"><b>${esc(t.name)}</b><small>do ${t.max}× · ${fmtP(t.pts)} t na izvedbo · največ ${fmtP(t.max * t.pts)} t</small></div>
+      ${list.length ? list.map((t, i) => `<div class="trow-ed"><div class="g"><b>${esc(t.name)}</b><small>do ${t.max}× · ${fmtP(t.pts)} t na izvedbo</small></div>
         <button class="ibt" onclick="moveTask('${t.id}',-1)" ${i === 0 ? 'disabled' : ''}>${ic('up', 'sm')}</button><button class="ibt" onclick="moveTask('${t.id}',1)" ${i === list.length - 1 ? 'disabled' : ''}>${ic('down', 'sm')}</button>
         <button class="ibt" onclick="editTask('${t.id}')">${ic('edit', 'sm')}</button></div>`).join('') : `<div class="muted">${hint}</div>`}
       <button class="btn ghost block sm" style="margin-top:10px" onclick="editTask(null,'${type}')">${ic('plus', 'sm')}Dodaj ${type === 'must' ? 'obvezno' : 'dodatno'} nalogo</button></div>`;
@@ -874,8 +895,7 @@ function editTask(id, type) {
       <div class="lbl">Vrsta</div><div class="seg"><button data-ty="must" class="${t.type === 'must' ? 'on' : ''}">Obvezna</button><button data-ty="extra" class="${t.type === 'extra' ? 'on' : ''}">Dodatna</button></div>
       <div class="card" style="background:var(--soft);box-shadow:none;margin-top:12px;padding:4px 14px">
         <div class="setrow"><span>Največkrat na dan</span><div class="num"><button data-k="max" data-d="-1">−</button><b>${t.max}×</b><button data-k="max" data-d="1">+</button></div></div>
-        <div class="setrow"><span>Točke na izvedbo</span><div class="num"><button data-k="pts" data-d="-0.5">−</button><b>${fmtP(t.pts)}</b><button data-k="pts" data-d="0.5">+</button></div></div>
-        <div class="setrow"><span>Največ točk na dan</span><b>${fmtP(t.max * t.pts)}</b></div></div>
+        <div class="setrow"><span>Točke na izvedbo</span><div class="num"><button data-k="pts" data-d="-0.5">−</button><b>${fmtP(t.pts)}</b><button data-k="pts" data-d="0.5">+</button></div></div></div>
       <div class="rowbtns">${id ? `<button class="btn red sm" id="tk-d">${ic('trash', 'sm')}Izbriši</button>` : ''}<button class="btn ghost sm" id="tk-x">Prekliči</button><button class="btn sm" id="tk-ok">${ic('check', 'sm')}Shrani</button></div>`;
     const m = ov.querySelector('.modal'), keep = () => { t.name = m.querySelector('#tk-n').value; };
     m.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { keep(); t.type = b.dataset.ty; draw(); });
