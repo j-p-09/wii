@@ -324,6 +324,91 @@ table.tbl{border-collapse:separate;border-spacing:0;font-size:14px;min-width:100
 .sj-elves small{opacity:.7;font-size:12px}
 .sj-tbl th.old,.sj-tbl td.old{color:#8a97ab;font-size:13px}.sj-tbl td.sp{font-weight:900;font-size:18px}
 @media (max-width:700px){.bug .sl{display:none}.sj-logo{padding:6px 12px 6px 10px}.sj-logo b{white-space:nowrap;font-size:14px;letter-spacing:1px}.sj-logo small{font-size:11px}#sj-bug{margin-right:46px}.sj-wind{display:none}.sj-old{min-width:0}.cb-l{min-width:0}.cb-l div{display:none}.cb-v{font-size:24px;min-width:60px}}
+
+/* ===== FIS slog TV grafik ===== */
+.sj{--fd:#071a3a;--fm:#0e2b5c;--fa:#00b4e6;--fy:#ffd200;--fg:#00c853;font-family:'Segoe UI','Arial Narrow',Arial,sans-serif}
+.sj-logo{border-radius:0;background:#fff;color:var(--fd);box-shadow:none;padding:6px 14px 6px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.sj-logo .ico{color:#b02a37}.sj-logo b{letter-spacing:1px;font-weight:900}.sj-logo small{color:var(--fm);opacity:1}
+.bug{border-radius:0;letter-spacing:2px}.bug.rep{background:var(--fd);border:0;border-left:4px solid var(--fa);color:#fff}
+.sj-live{border-radius:0;background:var(--fd);border:0;border-top:3px solid var(--fa);padding:6px 14px 8px;min-width:150px;display:grid;grid-template-columns:auto auto;align-items:baseline;gap:0 6px;justify-content:end}
+.sj-live small{grid-column:1/-1;color:var(--fa);font-size:11px;letter-spacing:1.5px}
+.sj-live b{font-size:34px;font-weight:800}.sj-live i{font-style:normal;font-size:13px;font-weight:700;color:#9fb3d1}
+.fx-info:empty,.fx-beat:empty{display:none}
+.fx-info{position:absolute;left:16px;top:calc(66px + env(safe-area-inset-top));display:flex;gap:2px;z-index:3}
+.fx-info div{background:var(--fd);padding:4px 12px 5px;border-top:3px solid var(--fa)}
+.fx-info small{display:block;font-size:10px;letter-spacing:1.5px;color:var(--fa);font-weight:800}.fx-info b{font-size:17px;font-weight:800}.fx-info b.g{color:#69f0ae}.fx-info b.r{color:#ff8a80}
+.sj.replay .fx-info{top:calc(9vh + 62px)}
+.fx-beat{position:absolute;right:4vw;bottom:calc(10vh + env(safe-area-inset-bottom));z-index:3;display:flex;align-items:stretch;animation:fxin .5s ease;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.fx-beat span{background:var(--fd);color:#fff;font-size:12px;font-weight:900;letter-spacing:1.5px;padding:0 12px;display:flex;align-items:center}
+.fx-beat b{background:var(--fg);color:#fff;font-size:28px;font-weight:900;padding:4px 16px;font-variant-numeric:tabular-nums}
+.sj.replay .fx-beat{bottom:calc(9vh + 24px)}
+.sj-lower{left:4vw;right:auto;align-items:flex-start;padding:0;bottom:calc(10vh + env(safe-area-inset-bottom))}
+.sj.replay .sj-lower{bottom:calc(9vh + 20px)}
+.fx-l3{display:flex;flex-direction:column;align-items:flex-start;animation:fxin .55s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 8px 18px rgba(0,0,0,.4));max-width:92vw}
+.fx-l3.out{animation:fxout .45s ease forwards}
+.fx-l3.morph{animation:fxout .4s ease forwards}
+@keyframes fxin{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes fxout{to{clip-path:inset(0 0 0 100%)}}
+.fx-tag{background:var(--fa);color:var(--fd);font-size:12px;font-weight:900;letter-spacing:1.8px;padding:3px 18px 3px 10px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.fx-bar{display:flex;align-items:stretch;min-height:56px;background:linear-gradient(180deg,var(--fm),var(--fd));color:#fff;border-left:5px solid var(--fa)}
+.fx-bar>span{display:flex;align-items:center}
+.fx-bar .bib{background:#fff;color:var(--fd);font-weight:900;font-size:22px;min-width:46px;justify-content:center;padding:0 8px}
+.fx-bar .rkb{background:#fff;color:var(--fd);font-weight:900;font-size:26px;min-width:52px;justify-content:center;border-right:2px solid var(--fd)}
+.fx-bar .rkb.y{background:var(--fy)}
+.fl{display:inline-flex;align-items:center;justify-content:center;width:40px;align-self:stretch;background:var(--c);border-right:1px solid rgba(255,255,255,.25)}
+.fl svg{filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.fx-bar .nm{padding:0 18px;font-size:clamp(17px,2.4vw,24px);white-space:nowrap;letter-spacing:.3px;font-weight:500}
+.fx-bar .nm b{font-weight:900;margin-right:6px}
+.fx-sub{padding:0 16px;color:#9fb3d1;font-weight:700;font-size:14px;border-left:1px solid rgba(255,255,255,.15)}
+.fx-k{flex-direction:column;justify-content:center;align-items:flex-end !important;padding:0 16px;border-left:1px solid rgba(255,255,255,.15)}
+.fx-k small{font-size:10px;letter-spacing:1.5px;color:var(--fa);font-weight:800}
+.fx-k b{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.fx-k.big b{font-size:clamp(22px,3vw,32px)}
+.fx-k.pts{background:var(--fa);color:var(--fd);border-left:0}.fx-k.pts small{color:var(--fd)}
+.fx-bar2{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(7,26,58,.86);color:#cfd9ea;font-size:13px;font-weight:700;padding:5px 14px;border-left:5px solid rgba(0,180,230,.5);min-height:30px}
+.fx-bar2 b{color:#fff}.fx-bar2 .lead{background:var(--fy);color:var(--fd);padding:1px 8px;font-weight:900;letter-spacing:1px}
+.fx-bar2 .jd{display:flex;align-items:center;gap:4px;letter-spacing:1px;color:var(--fa);font-size:11px}
+.fx-bar2 .jd i{font-style:normal;background:#fff;color:var(--fd);font-size:13px;font-weight:800;padding:1px 6px;letter-spacing:0}
+.fx-bar2 .jd i.x{background:transparent;color:#6f819f;text-decoration:line-through}
+.fx-bar2 .old{display:flex;gap:12px;color:#7d8ea8;font-size:12px;font-weight:600}
+.fx-lead{margin-top:6px;background:var(--fy);color:var(--fd);font-weight:900;letter-spacing:2px;font-size:clamp(16px,2.4vw,22px);padding:4px 16px;animation:fxin .5s ease, blk .5s .6s 5 alternate}
+.fx-l3.col .fx-bar{min-width:min(760px,92vw)}
+.fx-l3.col .cb-track{flex:1;min-width:120px;margin:0 16px;align-self:center;height:26px;background:rgba(255,255,255,.12);border-radius:0;position:relative}
+.fx-l3.col .cb-fill{border-radius:0;background:var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+.fx-l3.col .cb-fill.over{background:var(--fg);box-shadow:0 0 18px 2px rgba(0,200,83,.8)}
+.fx-l3.col .cb-mark{border-left:3px solid var(--fy);box-shadow:none;top:-8px;bottom:-8px}
+.fx-l3.col .cb-mark span{color:var(--fy);font-size:11px;letter-spacing:1px}
+.fx-l3.col .cb-v{align-self:center;background:#fff;color:var(--fd);font-size:26px;padding:6px 12px;min-width:84px}
+.fx-l3.col .cb-v.g{background:var(--fg);color:#fff}
+.sj-board{width:250px}
+.fx-bh{background:var(--fa);color:var(--fd);font-weight:900;font-size:12px;letter-spacing:1.8px;padding:4px 10px}
+.fx-br{display:flex;align-items:stretch;height:30px;background:rgba(7,26,58,.9);border-bottom:1px solid rgba(255,255,255,.08);font-weight:700;font-size:14px}
+.fx-br .rk{width:28px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--fd);font-weight:900}
+.fx-br .fl{width:30px}.fx-br .fl svg{width:18px;height:18px}
+.fx-br .nm{flex:1;display:flex;align-items:center;padding-left:8px;letter-spacing:.5px}
+.fx-br .pt{display:flex;align-items:center;padding:0 8px;font-weight:900;font-variant-numeric:tabular-nums}
+.fx-br .tot{display:flex;align-items:center;padding-right:8px;font-size:11.5px;color:#7d8ea8}
+.fx-br.hl{background:rgba(0,180,230,.35)}
+.fx-panel{background:rgba(7,26,58,.94);width:min(640px,94vw);box-shadow:0 20px 50px rgba(0,0,0,.5);animation:fxin .6s ease;border-left:6px solid var(--fa)}
+.fx-panel.wide{width:min(900px,96vw)}
+.fx-ph{padding:14px 18px 10px;border-bottom:3px solid var(--fa)}
+.fx-ph span{display:block;font-size:12px;letter-spacing:2px;color:var(--fa);font-weight:800}
+.fx-ph b{display:block;font-size:clamp(24px,4vw,34px);font-weight:900;letter-spacing:1px}
+.fx-ph small{color:#9fb3d1;font-weight:700}
+.fx-row{display:flex;align-items:stretch;min-height:40px;border-bottom:1px solid rgba(255,255,255,.08);font-size:16px}
+.fx-row>span{display:flex;align-items:center}
+.fx-row .rk{width:40px;justify-content:center;font-weight:900;background:#fff;color:var(--fd)}
+.fx-row.first .rk{background:var(--fy)}
+.fx-row .bib{width:44px;justify-content:center;font-weight:800;color:#9fb3d1}
+.fx-row .fl,.fx-row .fl0{width:38px}
+.fx-row .nm{flex:1;padding-left:12px;white-space:nowrap}.fx-row .nm b{margin-right:6px}
+.fx-row .c{width:84px;justify-content:flex-end;padding-right:12px;font-variant-numeric:tabular-nums;font-weight:700}
+.fx-row .c.tot{font-weight:900;color:var(--fy);font-size:18px}.fx-row .c.old{width:110px;color:#7d8ea8;font-size:13px}.fx-row .c.gap{color:#9fb3d1}
+.fx-row.hd{min-height:28px;font-size:11px;letter-spacing:1.4px;color:var(--fa);font-weight:800}
+.fx-row.hd .rk{background:transparent;color:var(--fa)}.fx-row.hd .bib{color:var(--fa)}.fx-row.hd .c.tot{color:var(--fa);font-size:11px}
+.fx-note{padding:10px 18px;color:#fcd34d;font-size:13px;font-weight:600}
+.sj-full{align-items:center}
+@media (max-width:700px){.fx-bar .nm{padding:0 10px}.fx-k{padding:0 8px}.fx-bar2 .old{display:none}.sj-board{width:180px}.fx-row .c.old,.fx-row .c.gap,.fx-row .bib{display:none}.fx-row .c{width:62px}.fx-info{top:calc(58px + env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -1247,9 +1332,10 @@ function startShow(dates, emps) {
     const all = snap.val() || {}, ser = makeSeries(dates);
     const jumpers = emps.map((e, i) => ({ id: e.id, name: e.name, first: firstName(e.name), color: elfColor(e.id), bib: i + 1 }));
     const pts = ser.map(s => { const o = {}; jumpers.forEach(j => { o[j.id] = s.dates.reduce((a, d) => { const r = (all[d] || {})[j.id], t = dayTotal(r); return a + (t && !t.absent && (r.status === 'submitted' || r.ev) ? t.pts : 0); }, 0); }); return o; });
+    const evf = ser.map(s => { const o = {}; jumpers.forEach(j => { let a = 0, n = 0; s.dates.forEach(d => { const r = (all[d] || {})[j.id], e = r && evalScore(r.ev); if (e && e.max) { a += e.pts / e.max; n++; } }); o[j.id] = n ? a / n : null; }); return o; });
     let maxP = 1; pts.forEach(o => Object.values(o).forEach(v => { if (v > maxP) maxP = v; }));
     const unpub = dates.reduce((a, d) => a + jumpers.filter(j => { const r = (all[d] || {})[j.id]; return r && !r.published; }).length, 0);
-    SJ = { ser, jumpers, pts, maxP, si: 0, jumped: {}, res: ser.map(() => ({})), totals: Object.fromEntries(jumpers.map(j => [j.id, 0])), phase: 'intro', cur: null,
+    SJ = { ser, jumpers, pts, evf, maxP, si: 0, jumped: {}, res: ser.map(() => ({})), totals: Object.fromEntries(jumpers.map(j => [j.id, 0])), phase: 'intro', cur: null,
       cam: { x: 40, y: -22, w: 300 }, camT: { x: 40, y: -22, w: 300 }, rot: 0, rotT: 0, camK: 0.06, shake: 0, t0: 0, elf: null, parts: [], flakes: [], unpub, light: null };
     buildShowDOM();
     try { document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
@@ -1272,7 +1358,7 @@ function buildShowDOM() {
   const el = document.createElement('div'); el.id = 'sj'; el.className = 'sj';
   el.innerHTML = `<canvas id="sjc"></canvas><div class="sj-lb t"></div><div class="sj-lb b"></div>
     <div class="sj-top"><div class="sj-logo">${ic('tree')}<div><b>WII ŠKRAT CUP</b><small id="sj-ser"></small></div></div><div id="sj-bug"></div></div>
-    <div class="sj-live" id="sj-live"></div>
+    <div class="sj-live" id="sj-live"></div><div class="fx-info" id="sj-info"></div><div class="fx-beat" id="sj-beat"></div>
     <div class="sj-board" id="sj-board"></div>
     <div class="sj-lower" id="sj-lower"></div>
     <div class="sj-full" id="sj-full"></div>
@@ -1295,10 +1381,20 @@ function closeShow() {
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
   SJ = null;
 }
+const fisName = j => { const p = (j.name || '').trim().split(/\s+/); return p.length > 1 ? `<b>${esc(p.slice(1).join(' ').toUpperCase())}</b> ${esc(p[0])}` : `<b>${esc((p[0] || '').toUpperCase())}</b>`; };
+const flag = j => `<span class="fl" style="--c:${j.color}">${elfSVG(j.color, 22)}</span>`;
+/* tekmec za vodstvo: najboljši med ostalimi (tudi pri izenačenju) */
+function rivalOf(jid) { const st = standings(), me = st.find(x => x.j.id === jid), r = st.find(x => x.j.id !== jid); return { me, r, gap: r ? r.tot - me.tot : -1 }; }
+/* sodniške ocene za slog (5 sodnikov, najvišja in najnižja se ne štejeta) – iz računalnikove ocene komentarjev */
+function judges(jid) {
+  const f = SJ.evf[SJ.si][jid], base = 15 + 5 * (f == null ? 0.6 : f), rnd = seeded(jid + 'j' + SJ.si);
+  const m = Array.from({ length: 5 }, () => Math.min(20, Math.max(10, Math.round((base + (rnd() - 0.5) * 1.2) * 2) / 2)));
+  const iMax = m.indexOf(Math.max(...m)), iMin = m.lastIndexOf(Math.min(...m)); return m.map((v, i) => ({ v, x: i === iMax || (i === iMin && iMin !== iMax) }));
+}
 const curJ = () => SJ.jumpers.find(x => x.id === SJ.cur);
 function bug(kind) {   // »V ŽIVO« / »PONOVITEV« oznaka in črni pasovi
   const b = $('sj-bug'); if (!b) return;
-  b.innerHTML = kind === 'live' ? '<span class="bug live"><i></i>V ŽIVO</span>' : kind === 'replay' ? `<span class="bug rep">${ic('refresh', 'sm')} PONOVITEV<span class="sl"> · počasni posnetek</span></span>` : '';
+  b.innerHTML = kind === 'live' ? '<span class="bug live"><i></i>V ŽIVO</span>' : kind === 'replay' ? `<span class="bug rep">${ic('refresh', 'sm')} PONOVITEV · počasni posnetek</span>` : '';
   $('sj').classList.toggle('replay', kind === 'replay');
 }
 
@@ -1309,36 +1405,38 @@ function setPhase(ph) {
   $('sj-ser').textContent = ph === 'final' ? 'Končni rezultati' : `${SJ.si + 1}. serija od ${SJ.ser.length} · ${s.label}`;
   $('sj-full').innerHTML = ''; $('sj-full').className = 'sj-full';
   if (!['live', 'wipe', 'replay', 'reveal', 'result'].includes(ph)) { $('sj-live').innerHTML = ''; bug(''); SJ.rotT = 0; SJ.camK = 0.06; }
+  if (!['ready', 'live', 'wipe', 'replay', 'reveal'].includes(ph)) { $('sj-info').innerHTML = ''; $('sj-beat').innerHTML = ''; }
   if (ph === 'intro') {
     SJ.camT = { x: 40, y: -22, w: 300 }; $('sj-lower').innerHTML = '';
     $('sj-full').className = 'sj-full show';
-    $('sj-full').innerHTML = `<div class="sj-card intro"><div class="sj-kick">WII ŠKRAT CUP</div><h1>Smučarski skoki</h1>
-      <div class="sj-sub">${SJ.ser.length} ${plural(SJ.ser.length, 'serija', 'seriji', 'serije', 'serij')} · ${SJ.ser.byWeek ? 'po tednih' : 'po dnevih'} · ${SJ.jumpers.length} ${plural(SJ.jumpers.length, 'skakalec', 'skakalca', 'skakalci', 'skakalcev')}</div>
-      <div class="sj-elves">${SJ.jumpers.map(j => `<div>${elfSVG(j.color, 64)}<span>${esc(j.first)}</span><small>št. ${j.bib}</small></div>`).join('')}</div>
-      ${SJ.unpub ? `<div class="sj-note">${SJ.unpub} dnevnih rezultatov še ni objavljenih – v predstavitvi so upoštevani.</div>` : ''}</div>`;
+    $('sj-full').innerHTML = `<div class="fx-panel"><div class="fx-ph"><span>WII ŠKRAT CUP</span><b>STARTNA LISTA</b><small>${SJ.ser.length} ${plural(SJ.ser.length, 'serija', 'seriji', 'serije', 'serij')} · ${SJ.ser.byWeek ? 'po tednih' : 'po dnevih'}</small></div>
+      ${SJ.jumpers.map(j => `<div class="fx-row"><span class="bib">${j.bib}</span>${flag(j)}<span class="nm">${fisName(j)}</span></div>`).join('')}
+      ${SJ.unpub ? `<div class="fx-note">${SJ.unpub} dnevnih rezultatov še ni objavljenih – v predstavitvi so upoštevani.</div>` : ''}</div>`;
     ctrl.innerHTML = `<button class="btn gold" onclick="setPhase('pick')">Začni 1. serijo ${ic('right', 'sm')}</button>`;
   }
   if (ph === 'pick') {
     SJ.camT = { x: 40, y: -22, w: 300 }; SJ.elf = null; SJ.jump = null; SJ.needD = null; SJ.light = null;
-    $('sj-lower').innerHTML = `<div class="sj-banner"><div class="sj-bk">${SJ.si + 1}. SERIJA</div><div class="sj-bt">${esc(s.label)}</div><div class="sj-bs">Še ${left.length} ${plural(left.length, 'skakalec', 'skakalca', 'skakalci', 'skakalcev')}</div></div>`;
+    $('sj-lower').innerHTML = `<div class="fx-l3"><div class="fx-tag">${SJ.si + 1}. SERIJA</div><div class="fx-bar"><span class="nm"><b>${esc(s.label.toUpperCase())}</b></span><span class="fx-sub">še ${left.length} ${plural(left.length, 'skakalec', 'skakalca', 'skakalci', 'skakalcev')}</span></div></div>`;
     renderBoard();
     ctrl.innerHTML = `<span class="sj-cl">Kdo skoči?</span>${left.map(j => `<button class="sj-pick" onclick="pickJumper('${j.id}')">${elfSVG(j.color, 34)}<span>${esc(j.first)}</span></button>`).join('')}`;
   }
   if (ph === 'ready') {
-    const j = curJ(), st = standings(), me = st.find(x => x.j.id === j.id), lead = st[0];
-    const isLead = lead && lead.tot > 0 && lead.j.id === j.id && (!st[1] || st[1].tot < lead.tot);
-    let need = null; if (lead && lead.tot > 0 && !isLead) need = lead.tot - me.tot + 0.05;
+    const j = curJ(), R = rivalOf(j.id), me = R.me, isLead = !R.r || R.r.tot <= 0 || R.gap < 0;
+    let need = null; if (!isLead) need = R.gap + 0.05;   // izenačen z vodilnim → tudi črta
     SJ.need = need; SJ.needD = need != null && need <= SJ.maxP * 1.03 ? distOf(need) : null;
     SJ.camT = { x: 22, y: -14, w: 300 }; SJ.light = 'red';
     SJ.elf = { x: INRUN.pts[0][0], y: INRUN.pts[0][1], a: INRUN.at(0).a, pose: 'inrun' };
     const rnd = seeded(j.id + SJ.si), wind = (rnd() * 1.6 - 0.6), gate = 10 + Math.floor(rnd() * 8);
-    $('sj-lower').innerHTML = `<div class="sj-banner next" style="--c:${j.color}"><div class="sj-bib">${j.bib}</div>${elfSVG(j.color, 70)}<div style="flex:1;min-width:0"><div class="sj-bk">NA VRSTI · ${SJ.si + 1}. SERIJA</div><div class="sj-bt">${esc(j.name)}</div>
-      <div class="sj-bs">${me.tot > 0 ? `${me.rank}. mesto · ${fmtP(me.tot)} t` : 'prvi skok'}${SJ.needD ? ` · <b class="g">za vodstvo ${fmtM(SJ.needD)} m</b>` : need != null ? ' · vodstvo v tej seriji ni dosegljivo' : isLead ? ' · <b>vodilni</b>' : ''}</div></div>
-      <div class="sj-wind"><small>Rampa</small><b>${gate}</b><small>Veter</small><b class="${wind >= 0 ? 'g' : 'r'}">${wind >= 0 ? '+' : '−'}${Math.abs(wind).toFixed(2).replace('.', ',')}</b></div></div>`;
+    const prevR = SJ.res.slice(0, SJ.si).map((o, i) => o[j.id] ? `<span>${i + 1}. s. <b>${fmtM(o[j.id].d)} m</b> ${fmtP(o[j.id].p)}</span>` : '').join('');
+    $('sj-info').innerHTML = `<div><small>RAMPA</small><b>${gate}</b></div><div><small>VETER</small><b class="${wind >= 0 ? 'g' : 'r'}">${wind >= 0 ? '+' : '−'}${Math.abs(wind).toFixed(2).replace('.', ',')} m/s</b></div>`;
+    $('sj-beat').innerHTML = SJ.needD ? `<span>ZA VODSTVO</span><b>${fmtM(SJ.needD)} m</b>` : '';
+    $('sj-lower').innerHTML = `<div class="fx-l3"><div class="fx-tag">${SJ.si + 1}. SERIJA · NA VRSTI</div>
+      <div class="fx-bar"><span class="bib">${j.bib}</span>${flag(j)}<span class="nm">${fisName(j)}</span>${me.tot > 0 ? `<span class="fx-k"><small>MESTO</small><b>${me.rank}.</b></span><span class="fx-k"><small>TOČKE</small><b>${fmtP(me.tot)}</b></span>` : ''}</div>
+      ${prevR || (isLead && me.tot > 0) || (need != null && !SJ.needD) ? `<div class="fx-bar2">${prevR}${isLead && me.tot > 0 ? '<span class="lead">VODILNI</span>' : ''}${need != null && !SJ.needD ? '<span>vodstvo v tej seriji ni dosegljivo</span>' : ''}</div>` : ''}</div>`;
     renderBoard();
     ctrl.innerHTML = `<button class="btn ghost" onclick="SJ.cur=null;setPhase('pick')">${ic('left', 'sm')}Drug skakalec</button><button class="btn gold" onclick="doJump()">Skoči! ${ic('right', 'sm')}</button>`;
   }
-  if (ph === 'live') { ctrl.innerHTML = ''; $('sj-lower').innerHTML = ''; bug('live'); SJ.rotT = 0; SJ.camK = 0.07; }
+  if (ph === 'live') { ctrl.innerHTML = ''; const nb = document.querySelector('#sj-lower .fx-l3'); if (nb) nb.classList.add('out'); setTimeout(() => { if (SJ && SJ.phase === 'live') $('sj-lower').innerHTML = ''; }, 2600); bug('live'); SJ.rotT = 0; SJ.camK = 0.07; }
   if (ph === 'replay') { bug('replay'); SJ.rotT = -0.32; SJ.camK = 0.045; $('sj-live').innerHTML = ''; }
   if (ph === 'result') {
     const more = SJ.jumpers.some(x => !SJ.jumped[x.id]);
@@ -1348,10 +1446,10 @@ function setPhase(ph) {
     SJ.elf = null; SJ.camT = { x: 40, y: -22, w: 300 }; $('sj-lower').innerHTML = ''; $('sj-board').innerHTML = '';
     const st = standings(), last = SJ.si === SJ.ser.length - 1;
     $('sj-full').className = 'sj-full show';
-    $('sj-full').innerHTML = `<div class="sj-card"><div class="sj-kick">${SJ.si + 1}. SERIJA · ${esc(s.label)}</div><h2>Vrstni red po ${SJ.si + 1}. ${SJ.si === 0 ? 'seriji' : 'serijah'}</h2>
-      <table class="sj-tbl"><thead><tr><th></th><th></th><th style="text-align:left">Skakalec</th>${SJ.si ? '<th class="old">Prej. serije</th>' : ''}<th>Daljava</th><th>${SJ.si + 1}. serija</th><th>Skupaj</th><th>Zaostanek</th></tr></thead><tbody>
-      ${st.map(x => { const r = SJ.res[SJ.si][x.j.id] || { d: 0, p: 0 }; const prev = SJ.res.slice(0, SJ.si).map(o => o[x.j.id] ? fmtP(o[x.j.id].p) : '–').join(' · ');
-        return `<tr style="--c:${x.j.color}"><td class="rk">${x.rank}.</td><td>${elfSVG(x.j.color, 34)}</td><td style="text-align:left"><b>${esc(x.j.name)}</b></td>${SJ.si ? `<td class="old">${prev}</td>` : ''}<td>${fmtM(r.d)} m</td><td class="sp">${fmtP(r.p)}</td><td class="tt">${fmtP(x.tot)}</td><td class="gap">${x.rank === 1 ? '' : '−' + fmtP(st[0].tot - x.tot)}</td></tr>`; }).join('')}</tbody></table></div>`;
+    $('sj-full').innerHTML = `<div class="fx-panel wide"><div class="fx-ph"><span>WII ŠKRAT CUP · ${esc(s.label)}</span><b>REZULTATI PO ${SJ.si + 1}. ${SJ.si === 0 ? 'SERIJI' : 'SERIJAH'}</b></div>
+      <div class="fx-row hd"><span class="rk">#</span><span class="bib">ŠT.</span><span class="fl0"></span><span class="nm">IME</span>${SJ.si ? '<span class="c old">PREJ.</span>' : ''}<span class="c">DALJAVA</span><span class="c">${SJ.si + 1}. S.</span><span class="c tot">SKUPAJ</span><span class="c gap">ZAOST.</span></div>
+      ${st.map(x => { const r = SJ.res[SJ.si][x.j.id] || { d: 0, p: 0 }, prev = SJ.res.slice(0, SJ.si).map(o => o[x.j.id] ? fmtP(o[x.j.id].p) : '–').join(' · ');
+        return `<div class="fx-row ${x.rank === 1 ? 'first' : ''}"><span class="rk">${x.rank}</span><span class="bib">${x.j.bib}</span>${flag(x.j)}<span class="nm">${fisName(x.j)}</span>${SJ.si ? `<span class="c old">${prev}</span>` : ''}<span class="c">${fmtM(r.d)}</span><span class="c">${fmtP(r.p)}</span><span class="c tot">${fmtP(x.tot)}</span><span class="c gap">${x.rank === 1 ? '' : '−' + fmtP(st[0].tot - x.tot)}</span></div>`; }).join('')}</div>`;
     ctrl.innerHTML = last ? `<button class="btn gold" onclick="setPhase('final')">Razglasitev zmagovalcev ${ic('trophy', 'sm')}</button>` : `<button class="btn gold" onclick="nextSeries()">${SJ.si + 2}. serija ${ic('right', 'sm')}</button>`;
   }
   if (ph === 'final') {
@@ -1371,11 +1469,11 @@ function nextSeries() { SJ.si++; SJ.jumped = {}; setPhase('pick'); }
 /* ---------- skok: v živo → ponovitev → rezultat ---------- */
 function doJump() {
   const j = curJ(), p = SJ.pts[SJ.si][j.id], d = Math.max(HILL.MIN * 0.9, distOf(p));
-  const st = standings(), lead = st[0], me = st.find(x => x.j.id === j.id);
+  const st = standings(), lead = st[0], R = rivalOf(j.id), me = R.me;
   const xL = HILL.xAtS(d), yL = HILL.yAt(xL), b = Math.tan(-0.16), a = (yL - b * xL) / (xL * xL);
-  const close = lead && lead.tot > 0 && lead.j.id !== j.id && lead.tot - me.tot <= 10;
+  const close = R.r && R.r.tot > 0 && R.gap >= 0 && R.gap <= 10;   // tudi pri izenačenju
   SJ.jump = { j, p, d, xL, yL, a, b, tIn: 2.6, tFl: 1.8 + d / 70, tOut: 2.2, sOut: Math.min(HILL.maxX - 8, xL + 58), before: SJ.totals[j.id], rank0: me.rank,
-    speed: 86.5 + (p / SJ.maxP) * 4 + (seeded(j.id + 's' + SJ.si)() * 0.8), close: close ? { lead: lead.j, tot: lead.tot } : null, prevLeader: lead && lead.tot > 0 ? lead.j.id : null, revealed: false };
+    speed: 86.5 + (p / SJ.maxP) * 4 + (seeded(j.id + 's' + SJ.si)() * 0.8), close: close ? { lead: R.r.j, tot: R.r.tot } : null, prevLeader: lead && lead.tot > 0 ? lead.j.id : null, revealed: false };
   SJ.light = 'green'; SJ.t0 = performance.now() + 1100;   // semafor: zelena, nato start
   setPhase('live');
 }
@@ -1396,8 +1494,8 @@ function stepLive(now) {
   SJ.elf = e;
   if (e.ph === 'wait') { SJ.camT = { x: e.x + 12, y: e.y - 3, w: 72 }; return; }
   SJ.light = t < 1.2 ? 'green' : null;
-  if (e.ph === 'inrun') { SJ.camT = { x: e.x + 12, y: e.y - 3, w: 72 }; live.innerHTML = `<small>Hitrost</small><b>${e.v.toFixed(1).replace('.', ',')} km/h</b>`; }
-  else if (e.ph === 'flight') { SJ.camT = { x: e.x + 9, y: e.y - 5, w: 82 }; live.innerHTML = `<small>Hitrost na odskoku</small><b>${J.speed.toFixed(1).replace('.', ',')} km/h</b>`; }
+  if (e.ph === 'inrun') { SJ.camT = { x: e.x + 12, y: e.y - 3, w: 72 }; live.innerHTML = `<small>HITROST</small><b>${e.v.toFixed(1).replace('.', ',')}</b><i>km/h</i>`; }
+  else if (e.ph === 'flight') { SJ.camT = { x: e.x + 9, y: e.y - 5, w: 82 }; live.innerHTML = `<small>HITROST NA ODSKOKU</small><b>${J.speed.toFixed(1).replace('.', ',')}</b><i>km/h</i>`; }
   else {
     if (!J.landedLive) { J.landedLive = true; landBurst(J); SJ.shake = 1; live.innerHTML = ''; }
     SJ.camT = { x: e.x + 4, y: HILL.yAt(e.x) + 5, w: 78 };
@@ -1406,7 +1504,7 @@ function stepLive(now) {
 }
 function startWipe() {
   SJ.phase = 'wipe';
-  const w = $('sj-wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); setTimeout(() => w.classList.remove('go'), 1150);
+  const w = $('sj-wipe'); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go');
   setTimeout(() => {   // sredi prehoda: nova kamera in začetek ponovitve
     if (!SJ || !SJ.jump) return;
     const J = SJ.jump; J.rStart = J.tIn * 0.62; SJ.t1 = performance.now();
@@ -1438,13 +1536,15 @@ function reveal() {
   SJ.totals[J.j.id] = J.before + J.p;
   SJ.jumped[J.j.id] = true;
   const j = J.j, st = standings(), me = st.find(x => x.j.id === j.id), ss = seriesStand(SJ.si).find(x => x.j.id === j.id);
-  const prev = SJ.res.slice(0, SJ.si).map((o, i) => o[j.id] ? `<span>${i + 1}. s. <b>${fmtP(o[j.id].p)}</b></span>` : '').join('');
-  const newLead = me.rank === 1 && J.prevLeader !== j.id && me.tot > 0;
-  $('sj-lower').innerHTML = `<div class="sj-result" style="--c:${j.color}"><div class="sj-rank"><small>${SJ.si + 1}. s.</small>${ss.rank}.</div>${elfSVG(j.color, 60)}
-      <div class="sj-rn"><b>${esc(j.name)}</b><small>št. ${j.bib} · ${SJ.si + 1}. serija · ${esc(SJ.ser[SJ.si].label)}</small></div>
-      <div class="sj-rv"><small>Daljava</small><b>${fmtM(J.d)} m</b></div><div class="sj-rv hl"><small>${SJ.si + 1}. serija</small><b>${fmtP(J.p)}</b></div>
-      <div class="sj-old">${prev}<span>skupaj <b>${fmtP(me.tot)}</b> · ${me.rank}. mesto</span></div></div>
-    ${newLead ? '<div class="sj-flash">PREVZEM VODSTVA!</div>' : ''}`;
+  const prev = SJ.res.slice(0, SJ.si).map((o, i) => o[j.id] ? `<span>${i + 1}. s. ${fmtP(o[j.id].p)}</span>` : '').join('');
+  const newLead = me.rank === 1 && J.prevLeader !== j.id && me.tot > 0, jd = judges(j.id);
+  $('sj-beat').innerHTML = '';
+  $('sj-lower').innerHTML = `<div class="fx-l3 res">
+      <div class="fx-bar"><span class="rkb ${ss.rank === 1 ? 'y' : ''}">${ss.rank}</span><span class="bib">${j.bib}</span>${flag(j)}<span class="nm">${fisName(j)}</span>
+        <span class="fx-k big"><small>DALJAVA</small><b>${fmtM(J.d)} m</b></span><span class="fx-k big pts"><small>${SJ.si + 1}. SERIJA</small><b>${fmtP(J.p)}</b></span></div>
+      <div class="fx-bar2"><span class="jd">SLOG ${jd.map(m => `<i class="${m.x ? 'x' : ''}">${String(m.v.toFixed(1)).replace('.', ',')}</i>`).join('')}</span>
+        <span class="old">${prev}<span>SKUPAJ ${fmtP(me.tot)} · ${me.rank}. MESTO</span></span></div></div>
+    ${newLead ? '<div class="fx-lead">NOVI VODILNI</div>' : ''}`;
   renderBoard(j.id);
   if (SJ.phase === 'reveal' || (SJ.phase === 'replay' && J.replayDone)) setPhase('result');
 }
@@ -1452,9 +1552,10 @@ function reveal() {
 function startColumn() {
   const J = SJ.jump, C = J.close, j = J.j; SJ.phase = 'reveal';
   const from = J.before, to = J.before + J.p, top = Math.max(C.tot, to) * 1.12, pct = v => Math.max(0, v / top * 100);
-  $('sj-lower').innerHTML = `<div class="sj-colbar" style="--c:${j.color}"><div class="cb-l">${elfSVG(j.color, 46)}<div><b>${esc(j.first)}</b><small>boj za vodstvo</small></div></div>
-    <div class="cb-track"><div class="cb-fill" id="cb-fill" style="width:${pct(from)}%"></div><div class="cb-mark" style="left:${pct(C.tot)}%"><span>${esc(C.lead.first)} ${fmtP(C.tot)}</span></div></div>
-    <div class="cb-v" id="cb-v">${fmtP(from)}</div></div>`;
+  $('sj-beat').innerHTML = '';
+  $('sj-lower').innerHTML = `<div class="fx-l3 col"><div class="fx-tag">BOJ ZA VODSTVO</div><div class="fx-bar" style="--c:${j.color}"><span class="bib">${j.bib}</span>${flag(j)}<span class="nm">${fisName(j)}</span>
+    <div class="cb-track"><div class="cb-fill" id="cb-fill" style="width:${pct(from)}%"></div><div class="cb-mark" style="left:${pct(C.tot)}%"><span>${esc(C.lead.first.toUpperCase())} ${fmtP(C.tot)}</span></div></div>
+    <div class="cb-v" id="cb-v">${fmtP(from)}</div></div></div>`;
   const t0 = performance.now(), DUR = 3800;
   const step = () => {
     if (!SJ || !SJ.jump || SJ.jump !== J) return;
@@ -1463,17 +1564,17 @@ function startColumn() {
     f.style.width = pct(v) + '%'; vv.textContent = fmtP(v);
     if (v > C.tot) { f.classList.add('over'); vv.classList.add('g'); }
     if (u < 1) requestAnimationFrame(step);
-    else setTimeout(() => { const bar = document.querySelector('.sj-colbar'); if (bar) bar.classList.add('morph'); setTimeout(() => { if (SJ && SJ.jump === J) reveal(); }, 420); }, 700);
+    else setTimeout(() => { const bar = document.querySelector('.fx-l3.col'); if (bar) bar.classList.add('morph'); setTimeout(() => { if (SJ && SJ.jump === J) reveal(); }, 420); }, 700);
   };
   setTimeout(() => requestAnimationFrame(step), 500);
 }
 function renderBoard(hl) {
   const ss = seriesStand(SJ.si);
   if (!ss.length) { $('sj-board').innerHTML = SJ.si ? boardTotals() : ''; return; }
-  $('sj-board').innerHTML = `<div class="sj-bh">${SJ.si + 1}. serija</div>${ss.map(x => `<div class="sj-br ${x.j.id === hl ? 'hl' : ''}" style="--c:${x.j.color}"><span class="rk">${x.rank}</span><i></i><span class="nm">${esc(x.j.first)}</span><span class="pt">${fmtP(x.r.p)}</span><span class="tot">${fmtP(SJ.totals[x.j.id])}</span></div>`).join('')}`;
+  $('sj-board').innerHTML = `<div class="fx-bh">${SJ.si + 1}. SERIJA</div>${ss.map(x => `<div class="fx-br ${x.j.id === hl ? 'hl' : ''}"><span class="rk">${x.rank}</span>${flag(x.j)}<span class="nm">${esc(x.j.first.toUpperCase())}</span><span class="pt">${fmtP(x.r.p)}</span><span class="tot">${fmtP(SJ.totals[x.j.id])}</span></div>`).join('')}`;
 }
 function boardTotals() {
-  return `<div class="sj-bh">Skupno po ${SJ.si}. ${SJ.si === 1 ? 'seriji' : 'serijah'}</div>${standings().map(x => `<div class="sj-br" style="--c:${x.j.color}"><span class="rk">${x.rank}</span><i></i><span class="nm">${esc(x.j.first)}</span><span class="pt">${fmtP(x.tot)}</span></div>`).join('')}`;
+  return `<div class="fx-bh">SKUPNO PO ${SJ.si}. ${SJ.si === 1 ? 'SERIJI' : 'SERIJAH'}</div>${standings().map(x => `<div class="fx-br"><span class="rk">${x.rank}</span>${flag(x.j)}<span class="nm">${esc(x.j.first.toUpperCase())}</span><span class="pt">${fmtP(x.tot)}</span></div>`).join('')}`;
 }
 
 /* ---------- risanje ---------- */
