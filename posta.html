@@ -60,6 +60,10 @@ input,select{font-family:inherit}
 .pill{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;background:rgba(255,255,255,.2)}
 .pill.on{background:#22c55e;color:#04290f}
 #topbar .uname{font-size:13px;opacity:.95;text-align:right;line-height:1.2}
+#topbar .prn{position:relative;background:rgba(255,255,255,.2);color:#fff;width:40px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+#topbar .prn::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:#adb5bd;box-shadow:0 0 0 2px rgba(0,0,0,.15)}
+#topbar .prn.off::after{background:#fd7e14}#topbar .prn.on::after{background:#40c057}
+.status.warn{background:#fff3cd;color:#8a5a00}
 #topbar .out{background:rgba(255,255,255,.2);color:#fff;padding:9px 12px;border-radius:10px;font-weight:600;font-size:13px}
 #content{flex:1;overflow-y:auto;min-height:0;-webkit-overflow-scrolling:touch}
 .page{padding:16px;max-width:900px;margin:0 auto}
@@ -169,7 +173,7 @@ select.inp{appearance:auto}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol><symbol id="i-backspace" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol><symbol id="i-shift" viewBox="0 0 24 24"><path d="M9 18v-6H5l7-8 7 8h-4v6Z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-archive" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="5" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8M10 12h4"/></symbol><symbol id="i-backspace" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol><symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol><symbol id="i-shift" viewBox="0 0 24 24"><path d="M9 18v-6H5l7-8 7 8h-4v6Z"/></symbol><symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol></svg>
 <div id="root">
 
   <!-- PRIJAVA -->
@@ -196,6 +200,7 @@ select.inp{appearance:auto}
       <div class="ttl" id="tb-title">Meni</div>
       <span class="pill" id="tb-pill">NI NA DELU</span>
       <div class="uname" id="tb-user"></div>
+      <button class="prn" id="tb-prn" onclick="printerDlg()" title="Tiskalnik"><svg class="ico"><use href="#i-printer"/></svg></button>
       <button class="out" onclick="logout()">Odjava</button>
     </div>
     <div id="content"></div>
@@ -469,6 +474,7 @@ function login() {
 function showApp() {
   $('login').style.display = 'none'; $('app').style.display = 'flex';
   go('menu');
+  PR.ui(); PR.restore();
 }
 function logout() {
   S.emp = null; S.form = freshForm();
@@ -595,6 +601,10 @@ async function submitNew() {
     await db.ref(PP + '/parcels/' + key).set(parcel);
     S.form = freshForm(); S.busy = false;
     showSubmitted(parcel);
+    if (PR.has() && PR.supported()) (async () => {
+      if (PR.conf.autoSlip) await generateSlipPDF(parcel, false, true);
+      if (PR.conf.autoLabel) await generateLabelPDF(parcel, true);
+    })();
     if (S.view === 'new') viewNew();
   } catch (e) {
     S.busy = false; if ($('f-submit')) $('f-submit').disabled = false;
@@ -827,15 +837,15 @@ function slipRow(doc, label, val, y) {
 function drawSlip(doc, p, sig) {
   let y = 9;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('WII Shop', 29, y, { align: 'center' }); y += 6;
-  doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text('POSTNA POSILJKA', 29, y, { align: 'center' }); y += 8;
+  doc.setFontSize(12); doc.setFont('helvetica', 'bold'); doc.text(cleanText('POŠTNA POŠILJKA'), 29, y, { align: 'center' }); y += 8;
   doc.setFontSize(20); doc.text(pNum(p), 29, y, { align: 'center' }); y += 7;
   doc.setFontSize(10); doc.text(cleanText(pLabel(p)), 29, y, { align: 'center' }); y += 5;
   drawDashedLine(doc, y); y += 5;
   y = slipRow(doc, 'Datum oddaje:', fmtDT(p.created), y);
-  y = slipRow(doc, 'Posiljatelj:', p.sender, y);
+  y = slipRow(doc, cleanText('Pošiljatelj:'), p.sender, y);
   y = slipRow(doc, 'Prejemnik:', p.recipient, y);
-  y = slipRow(doc, 'Stevilka racuna:', p.receiptNo, y);
-  y = slipRow(doc, 'Postar:', p.courierName, y);
+  y = slipRow(doc, cleanText('Številka računa:'), p.receiptNo, y);
+  y = slipRow(doc, cleanText('Poštar:'), p.courierName, y);
   if (p.notes) y = slipRow(doc, 'Opombe:', p.notes, y);
   if (sig) {
     y = slipRow(doc, 'Prevzeto:', fmtDT(p.signedAt || sig.date), y);
@@ -847,16 +857,19 @@ function drawSlip(doc, p, sig) {
   drawDashedLine(doc, y); y += 5;
   const qr = new QRious({ value: `WII-POSTA-${p.id}`, size: 150 });
   doc.addImage(qr.toDataURL(), 'PNG', 19, y, 20, 20); y += 25;
-  doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.text('Stevilka posiljke: ' + pNum(p), 29, y, { align: 'center' }); y += 4;
+  doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.text(cleanText('Številka pošiljke: ') + pNum(p), 29, y, { align: 'center' }); y += 4;
   return y;
 }
-async function generateSlipPDF(p, withSig) {
+async function generateSlipPDF(p, withSig, auto) {
   if (!p) return;
   let sig = null;
   if (withSig) {
     try { sig = (await db.ref(PP + '/signatures/' + p.key).once('value')).val(); } catch (e) {}
     if (!sig || !sig.data) return toast('Podpis te pošiljke ni na voljo.', 'err');
   }
+  return thermalOut(d => drawSlip(d, p, sig), () => slipPDF(p, sig), sig ? 'potrdilo s podpisom' : 'potrdilo', auto);
+}
+function slipPDF(p, sig) {
   const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [58, 3000] });
   const endY = drawSlip(probe, p, sig);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [58, Math.ceil(endY + 4)] });
@@ -878,8 +891,8 @@ async function ensureCode(p) {
 }
 function drawLabel(doc, p, code) {
   let y = 3;
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('WII POSTA', 29, y + 3, { align: 'center' }); y += 7;
-  const rows = [['St. narocila', pNum(p)], ['Prejemnik', p.recipient], ['St. racuna', p.receiptNo]];
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(cleanText('WII POŠTA'), 29, y + 3, { align: 'center' }); y += 7;
+  const rows = [[cleanText('Št. naročila'), pNum(p)], ['Prejemnik', p.recipient], [cleanText('Št. računa'), p.receiptNo]];
   rows.forEach(([l, v]) => {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(9);
     const lines = doc.splitTextToSize(cleanText(v) || '-', 30);
@@ -892,19 +905,205 @@ function drawLabel(doc, p, code) {
   });
   y += 4;
   const qr = new QRious({ value: code, size: 300, level: 'M' });
-  doc.addImage(qr.toDataURL(), 'PNG', 12, y, 34, 34); y += 38;
+  doc.addImage(qr.toDataURL(), 'PNG', 12, y, 34, 34); y += 40;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(code, 29, y, { align: 'center', charSpace: 1.5 }); y += 5;
   return y;
 }
-async function generateLabelPDF(p) {
+async function generateLabelPDF(p, auto) {
   if (!p) return;
   let code;
   try { code = await ensureCode(p); } catch (e) { return toast('Napaka: ' + (e.message || e), 'err'); }
+  return thermalOut(d => drawLabel(d, p, code), () => labelPDF(p, code), 'nalepko', auto, true);   // nalepka vedno v polni velikosti
+}
+function labelPDF(p, code) {
   const probe = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [58, 3000] });
   const endY = drawLabel(probe, p, code);
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [58, Math.ceil(endY + 3)] });
   drawLabel(doc, p, code);
   doc.save(`Nalepka_${rk(p.id)}.pdf`);
+}
+
+/* =====================================================================
+   TISKALNIK (Bluetooth, mini termični tiskalnik X6 ipd.)
+   ===================================================================== */
+const PRN_SVC = '0000ae30-0000-1000-8000-00805f9b34fb', PRN_TX = '0000ae01-0000-1000-8000-00805f9b34fb', PRN_RX = '0000ae02-0000-1000-8000-00805f9b34fb';
+const PRN_W = 384;                      // pik na vrstico (48 mm)
+const PRN_ENERGY = [8000, 12000, 18000]; // svetlo / normalno / temno
+const PRN_SPEED = [40, 32, 22, 14];       // počasi / normalno / hitro / najhitreje (nižje = hitreje)
+const CRC8 = (() => { const t = new Uint8Array(256); for (let i = 0; i < 256; i++) { let c = i; for (let j = 0; j < 8; j++) c = c & 0x80 ? ((c << 1) ^ 0x07) & 0xff : (c << 1) & 0xff; t[i] = c; } return t; })();
+const prnPkt = (cmd, d) => { let c = 0; for (const b of d) c = CRC8[(c ^ b) & 0xff]; return [0x51, 0x78, cmd, 0x00, d.length & 0xff, d.length >> 8, ...d, c, 0xff]; };
+const REV = (() => { const t = new Uint8Array(256); for (let i = 0; i < 256; i++) { let r = 0; for (let b = 0; b < 8; b++) if (i & (1 << b)) r |= 1 << (7 - b); t[i] = r; } return t; })();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/* risalna površina z ukazi kot jsPDF (mm, pt) – isti drawSlip/drawLabel rišeta tudi na tiskalnik */
+class ThermalDoc {
+  constructor() { this.f = PR.conf.compact ? 0.82 : 1; this.ops = []; this.fs = 16; this.st = 'normal'; this.tc = 0; this.fc = 0; this.lw = 0.2; this.maxY = 0; this.mx = document.createElement('canvas').getContext('2d'); this.k = PRN_W / 58; }
+  font(k = this.k) { return `${this.st === 'bold' ? 'bold ' : ''}${this.fs * 0.3528 * k}px Arial, Helvetica, sans-serif`; }
+  setFontSize(s) { this.fs = s; } setFont(_, st) { if (st) this.st = st; }
+  setTextColor(r) { this.tc = r; } setFillColor(r) { this.fc = r; } setDrawColor() {} setLineWidth(w) { this.lw = w; }
+  getTextWidth(t) { this.mx.font = this.font(1); return this.mx.measureText(String(t)).width; }
+  splitTextToSize(text, w) {
+    const out = []; String(text ?? '').split('\n').forEach(par => {
+      let line = ''; par.split(/\s+/).filter(Boolean).forEach(word => {
+        const tryL = line ? line + ' ' + word : word;
+        if (this.getTextWidth(tryL) <= w || !line) { line = tryL; while (this.getTextWidth(line) > w && line.length > 1) { let i = line.length - 1; while (i > 1 && this.getTextWidth(line.slice(0, i)) > w) i--; out.push(line.slice(0, i)); line = line.slice(i); } }
+        else { out.push(line); line = word; }
+      }); out.push(line);
+    }); return out;
+  }
+  text(t, x, y, o = {}) { y *= this.f; const lines = Array.isArray(t) ? t : [t], lh = this.fs * 0.3528 * 1.15 * Math.max(this.f, 0.9); lines.forEach((l, i) => this.ops.push({ k: 't', s: String(l), x, y: y + i * lh, a: o.align || 'left', f: [this.fs, this.st], c: this.tc, cs: o.charSpace || 0 })); this.maxY = Math.max(this.maxY, y + lines.length * lh); }
+  line(x1, y1, x2, y2) { y1 *= this.f; y2 *= this.f; this.ops.push({ k: 'l', x1, y1, x2, y2, w: this.lw }); this.maxY = Math.max(this.maxY, y1, y2); }
+  rect(x, y, w, h, st) { y *= this.f; h *= this.f; this.ops.push({ k: 'r', x, y, w, h, c: this.fc, s: /F/.test(st || '') ? 'F' : 'S', w2: this.lw }); this.maxY = Math.max(this.maxY, y + h); }
+  addImage(src, _, x, y, w, h) { const f = this.f; x += w * (1 - f) / 2; y *= f; w *= f; h *= f; this.ops.push({ k: 'i', src, x, y, w, h }); this.maxY = Math.max(this.maxY, y + h); }
+  async canvas() {
+    const k = this.k, H = Math.ceil((this.maxY + 3) * k), cv = document.createElement('canvas'); cv.width = PRN_W; cv.height = H;
+    const c = cv.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0, 0, PRN_W, H); c.imageSmoothingEnabled = false;
+    for (const o of this.ops) {
+      if (o.k === 't') { c.font = `${o.f[1] === 'bold' ? 'bold ' : ''}${o.f[0] * 0.3528 * k}px Arial, Helvetica, sans-serif`; c.fillStyle = o.c > 128 ? '#fff' : '#000'; c.textAlign = o.a; c.textBaseline = 'alphabetic'; c.letterSpacing = (o.cs * k) + 'px'; c.fillText(o.s, o.x * k, o.y * k); c.letterSpacing = '0px'; }
+      if (o.k === 'l') { c.strokeStyle = '#000'; c.lineWidth = Math.max(1, o.w * k); c.beginPath(); c.moveTo(o.x1 * k, o.y1 * k); c.lineTo(o.x2 * k, o.y2 * k); c.stroke(); }
+      if (o.k === 'r') { if (o.s === 'F') { c.fillStyle = o.c > 128 ? '#fff' : '#000'; c.fillRect(o.x * k, o.y * k, o.w * k, o.h * k); } else { c.strokeStyle = '#000'; c.lineWidth = Math.max(1, Math.round(o.w2 * k)); c.strokeRect(o.x * k, o.y * k, o.w * k, o.h * k); } }
+      if (o.k === 'i') { const im = new Image(); im.src = o.src; await im.decode().catch(() => {}); c.drawImage(im, o.x * k, o.y * k, o.w * k, o.h * k); }
+    }
+    return cv;
+  }
+}
+
+const PR = {
+  dev: null, tx: null, busy: false, paused: false, mtu: 180, err: null,
+  conf: (() => { const d = { auto: true, autoSlip: true, autoLabel: false, dark: 1, name: '', chunk: 244, rle: false, speed: 1, compact: true }; try { return Object.assign(d, JSON.parse(localStorage.getItem('wii_printer') || '{}')); } catch (e) { return d; } })(),
+  stats: null,
+  save() { try { localStorage.setItem('wii_printer', JSON.stringify(this.conf)); } catch (e) {} this.ui(); },
+  supported: () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice),
+  has() { return !!this.conf.name; },
+  on() { return !!(this.dev && this.dev.gatt && this.dev.gatt.connected && this.tx); },
+  ui() { const b = $('tb-prn'); if (!b) return; b.className = 'prn ' + (this.on() ? 'on' : this.has() ? 'off' : ''); b.title = this.on() ? 'Tiskalnik povezan: ' + this.conf.name : this.has() ? 'Tiskalnik ni povezan – tapni za povezavo' : 'Nastavi tiskalnik'; },
+  async pair() {   // izbira tiskalnika (zahteva dotik)
+    const pre = ['X6', 'X5', 'X7', 'X8', 'GB0', 'GT0', 'MX', 'YT', 'BQ', 'MXW', 'AI0', 'EWTTO', 'LY', 'C1', 'JX', 'PRT'];
+    const dev = await navigator.bluetooth.requestDevice({ filters: pre.map(namePrefix => ({ namePrefix })).concat([{ services: [PRN_SVC] }]), optionalServices: [PRN_SVC] });
+    this.dev = dev; this.conf.name = dev.name || 'Tiskalnik'; this.save();
+    await this.connect();
+  },
+  async pairAny() { const dev = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: [PRN_SVC] }); this.dev = dev; this.conf.name = dev.name || 'Tiskalnik'; this.save(); await this.connect(); },
+  async connect() {
+    if (!this.dev) return false;
+    if (!this.dev._wii) { this.dev._wii = 1; this.dev.addEventListener('gattserverdisconnected', () => { this.tx = null; this.ui(); }); }
+    const srv = await this.dev.gatt.connect(), svc = await srv.getPrimaryService(PRN_SVC);
+    this.tx = await svc.getCharacteristic(PRN_TX);
+    try {   // tiskalnik sporoča »počakaj« / »nadaljuj«
+      const rx = await svc.getCharacteristic(PRN_RX); await rx.startNotifications();
+      rx.addEventListener('characteristicvaluechanged', e => { const v = new Uint8Array(e.target.value.buffer); if (v[2] === 0xAE) this.paused = v[6] === 0x10; });
+    } catch (e) {}
+    this.ui(); return true;
+  },
+  async restore() {   // po ponovnem odprtju blagajne: znan tiskalnik brez ponovnega izbiranja (če brskalnik to podpira)
+    if (!this.has() || this.dev || !navigator.bluetooth || !navigator.bluetooth.getDevices) return this.ui();
+    try { const ds = await navigator.bluetooth.getDevices(); this.dev = ds.find(d => d.name === this.conf.name) || ds[0] || null; if (this.dev) await this.ensure(4000); } catch (e) {}
+    this.ui();
+  },
+  async ensure(ms = 6000) {
+    if (this.on()) return true; if (!this.dev) return false;
+    try { await Promise.race([this.connect(), sleep(ms).then(() => { throw new Error('timeout'); })]); return this.on(); } catch (e) { this.err = e.message; return false; }
+  },
+  async send(bytes) {
+    const tx = this.tx, write = buf => tx.writeValueWithoutResponse ? tx.writeValueWithoutResponse(buf) : tx.writeValue(buf);
+    const sizes = [244, 180, 128, 96, 64, 40, 20];
+    let si = Math.max(0, sizes.indexOf(this.conf.chunk)), okAt = -1, retry = 0, writes = 0;
+    const t0 = performance.now();
+    for (let i = 0; i < bytes.length;) {
+      while (this.paused) await sleep(10);   // tiskalnik je rekel »počakaj«
+      const n = Math.min(sizes[si], bytes.length - i);
+      try { await write(bytes.slice(i, i + n)); i += n; writes++; okAt = si; retry = 0; if (writes % 16 === 0) await sleep(1); }
+      catch (e) {
+        if (okAt === si && retry < 4) { retry++; await sleep(30 * retry); continue; }   // velikost deluje – samo zasičenje
+        if (si < sizes.length - 1) { si++; retry = 0; continue; }                        // poskusi manjši paket
+        throw e;
+      }
+    }
+    if (this.conf.chunk !== sizes[si]) { this.conf.chunk = sizes[si]; this.save(); }
+    this.stats = { kb: bytes.length / 1024, s: (performance.now() - t0) / 1000, chunk: sizes[si], writes };
+  },
+  async printCanvas(cv) {
+    if (!this.on()) throw new Error('tiskalnik ni povezan');
+    while (this.busy) await sleep(100);
+    this.busy = true;
+    try {
+      const c = cv.getContext('2d'), px = c.getImageData(0, 0, cv.width, cv.height).data, out = [], e = PRN_ENERGY[this.conf.dark] || 12000;
+      const P = (cmd, d) => out.push(...prnPkt(cmd, d));
+      P(0xA3, [0x00]); P(0xA4, [0x33]); P(0xAF, [e & 0xff, e >> 8]); P(0xBE, [0x01]); P(0xBD, [PRN_SPEED[this.conf.speed] || 32]); P(0xA9, [0x00]);
+      P(0xA6, [0xAA, 0x55, 0x17, 0x38, 0x44, 0x5F, 0x5F, 0x5F, 0x44, 0x38, 0x2C]);
+      let blank = 0;
+      const flush = () => { while (blank > 0) { const n = Math.min(blank, 255); P(0xA1, [n, 0x00]); blank -= n; } };
+      for (let y = 0; y < cv.height; y++) {
+        const row = new Array(48).fill(0); let any = false;
+        for (let x = 0; x < PRN_W; x++) { const i = (y * cv.width + x) * 4, lum = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; if (lum < 140) { row[x >> 3] |= 0x80 >> (x & 7); any = true; } }
+        if (!any) { blank++; continue; }
+        flush();
+        if (this.conf.rle) {   // hitri prenos: stisnjena vrstica
+          const runs = []; let cur = -1, cnt = 0;
+          for (let x = 0; x < PRN_W; x++) { const v = (row[x >> 3] >> (7 - (x & 7))) & 1; if (v === cur && cnt < 127) cnt++; else { if (cnt) runs.push((cur << 7) | cnt); cur = v; cnt = 1; } }
+          runs.push((cur << 7) | cnt);
+          if (runs.length < 48) { P(0xBF, runs); continue; }
+        }
+        P(0xA2, row.map(b => REV[b]));   // tiskalnik bere bite od najnižjega
+      }
+      blank += this.conf.compact ? 56 : 70; flush();   // odmik za odtrganje
+      P(0xA6, [0xAA, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17]); P(0xA3, [0x00]);
+      await this.send(new Uint8Array(out));
+    } finally { this.busy = false; }
+  },
+  async printDoc(d) { await this.printCanvas(await d.canvas()); }
+};
+
+/* skupna pot: tiskalnik, sicer PDF. Na tiskalniku tudi šumniki (č, š, ž). */
+async function thermalOut(drawFn, pdfFn, label, auto, full) {
+  if (PR.has() && PR.supported()) {
+    if (await PR.ensure()) {
+      const ct = cleanText; cleanText = s => (s === null || s === undefined ? '' : String(s));
+      try { const d = new ThermalDoc(); if (full) d.f = 1; drawFn(d); cleanText = ct; toast(`Tiskam ${label}…`); await PR.printDoc(d); toast(`Natisnjeno: ${label}.`, 'ok'); return; }
+      catch (e) { cleanText = ct; toast(`Tiskanje ni uspelo (${e.message}).`, 'err'); }
+      finally { cleanText = ct; }
+    } else toast('Tiskalnik ni dosegljiv – je prižgan in blizu?', 'warn');
+    if (auto) return;   // samodejni izpis: brez nepričakovanega PDF-ja
+  }
+  if (!auto) pdfFn();
+}
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function printerDlg() {
+  const ov = openModal('');
+  const draw = () => {
+    const sup = PR.supported(), on = PR.on();
+    ov.querySelector('.modal').innerHTML = `<h3><svg class="ico"><use href="#i-printer"/></svg> Tiskalnik</h3>
+      ${!sup ? `<div class="status warn" style="display:block;margin:10px 0;white-space:normal">Ta brskalnik ne podpira Bluetooth tiskanja. Aplikacijo odpri v <b>Chrome</b> na Android tablici/telefonu ali računalniku. (iPhone in iPad tega ne omogočata.) Do takrat se potrdila in nalepke shranijo kot PDF.</div>` : ''}
+      <div class="kv"><span>Stanje</span><b style="color:${on ? 'var(--success)' : PR.has() ? 'var(--warning,#f59f00)' : '#6b7280'}">${on ? 'povezan' : PR.has() ? 'ni povezan' : 'ni nastavljen'}</b></div>
+      ${PR.has() ? `<div class="kv"><span>Tiskalnik</span><b>${esc(PR.conf.name)}</b></div>` : ''}
+      ${sup ? `<div class="row" style="margin-top:12px">${PR.has() && !on ? `<button class="btn green" id="pr-re">Poveži ${esc(PR.conf.name)}</button>` : ''}<button class="btn ${PR.has() ? 'ghost' : 'green'}" id="pr-pair">${PR.has() ? 'Izberi drug tiskalnik' : 'Poveži tiskalnik'}</button></div>
+        <div class="muted" style="margin-top:6px;font-size:13px">Prižgi tiskalnik in ga <b>odklopi v aplikaciji Tiny Print</b> (tiskalnik se lahko naenkrat poveže samo z eno aplikacijo). Ni ga treba seznaniti v nastavitvah Bluetooth.</div>
+        ${PR.has() ? `<div class="box" style="margin-top:12px">
+          <button class="list-row" style="width:100%;text-align:left" id="pr-auto"><div class="grow"><div class="t">Samodejno natisni potrdilo ob oddaji</div><div class="s">${PR.conf.autoSlip ? 'vklopljeno' : 'izklopljeno – potrdilo natisneš z gumbom'}</div></div><span class="status ${PR.conf.autoSlip ? 'ok' : ''}">${PR.conf.autoSlip ? 'DA' : 'NE'}</span></button>
+          <button class="list-row" style="width:100%;text-align:left" id="pr-autol"><div class="grow"><div class="t">Samodejno natisni nalepko ob oddaji</div><div class="s">${PR.conf.autoLabel ? 'vklopljeno' : 'izklopljeno – nalepko natisneš z gumbom'}</div></div><span class="status ${PR.conf.autoLabel ? 'ok' : ''}">${PR.conf.autoLabel ? 'DA' : 'NE'}</span></button>
+          <button class="list-row" style="width:100%;text-align:left" id="pr-rle"><div class="grow"><div class="t">Hitri prenos (preizkusno)</div><div class="s">Stisnjeni podatki – večkrat hitreje. Če je testni izpis popačen, ga izklopi.</div></div><span class="status ${PR.conf.rle ? 'ok' : ''}">${PR.conf.rle ? 'DA' : 'NE'}</span></button>
+          <div class="list-row"><div class="grow"><div class="t">Hitrost tiskanja</div><div class="s">hitreje = lahko bledejše (povečaj temnost)</div></div>${['Počasi', 'Normalno', 'Hitro', 'Najhitreje'].map((l, i) => `<button class="mini ${PR.conf.speed === i ? 'green' : 'ghost'}" data-sp="${i}">${l}</button>`).join('')}</div>
+          <button class="list-row" style="width:100%;text-align:left" id="pr-cmp"><div class="grow"><div class="t">Kompaktni izpis</div><div class="s">krajši listek – manj podatkov in hitrejši izpis</div></div><span class="status ${PR.conf.compact ? 'ok' : ''}">${PR.conf.compact ? 'DA' : 'NE'}</span></button>
+          <div class="list-row"><div class="grow"><div class="t">Temnost izpisa</div></div>${['Svetlo', 'Normalno', 'Temno'].map((l, i) => `<button class="mini ${PR.conf.dark === i ? 'green' : 'ghost'}" data-dk="${i}">${l}</button>`).join('')}</div></div>
+          ${PR.stats ? `<div class="muted" style="margin-top:8px;font-size:13px">Zadnji izpis: ${PR.stats.kb.toFixed(1).replace('.', ',')} KB v ${PR.stats.s.toFixed(1).replace('.', ',')} s · paketi po ${PR.stats.chunk} B (${PR.stats.writes} zapisov)</div>` : ''}
+          <div class="row" style="margin-top:12px"><button class="btn ghost" id="pr-test" ${on ? '' : 'disabled'}>Testni izpis</button><button class="btn red" id="pr-forget">Pozabi tiskalnik</button></div>` : ''}` : ''}
+      <button class="btn ghost block" style="margin-top:10px" id="pr-x">Zapri</button>`;
+    const m = ov.querySelector('.modal'), q = s => m.querySelector(s);
+    const run = async fn => { try { await fn(); } catch (e) { if (e.name !== 'NotFoundError') toast('Povezava ni uspela: ' + e.message, 'err'); } draw(); };
+    q('#pr-x').onclick = () => ov.close();
+    if (q('#pr-pair')) q('#pr-pair').onclick = () => run(() => PR.pair().catch(e => { if (e.name === 'NotFoundError' && confirm('Tiskalnika ni na seznamu? Pokažem vse Bluetooth naprave?')) return PR.pairAny(); throw e; }));
+    if (q('#pr-re')) q('#pr-re').onclick = () => run(async () => { if (!PR.dev) return PR.pair(); if (!(await PR.ensure())) throw new Error('tiskalnik se ne odziva'); });
+    if (q('#pr-auto')) q('#pr-auto').onclick = () => { PR.conf.autoSlip = !PR.conf.autoSlip; PR.save(); draw(); };
+    if (q('#pr-autol')) q('#pr-autol').onclick = () => { PR.conf.autoLabel = !PR.conf.autoLabel; PR.save(); draw(); };
+    if (q('#pr-rle')) q('#pr-rle').onclick = () => { PR.conf.rle = !PR.conf.rle; PR.save(); draw(); };
+    m.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { PR.conf.dark = +b.dataset.dk; PR.save(); draw(); });
+    m.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { PR.conf.speed = +b.dataset.sp; PR.save(); draw(); });
+    if (q('#pr-cmp')) q('#pr-cmp').onclick = () => { PR.conf.compact = !PR.conf.compact; PR.save(); draw(); };
+    if (q('#pr-test')) q('#pr-test').onclick = () => run(async () => { const d = new ThermalDoc(); d.setFontSize(16); d.setFont('helvetica', 'bold'); d.text('WII Pošta', 29, 9, { align: 'center' }); d.setFontSize(9); d.setFont('helvetica', 'normal'); d.text('Testni izpis – tiskalnik deluje.', 29, 15, { align: 'center' }); d.text('Šumniki: č š ž Č Š Ž', 29, 20, { align: 'center' }); d.text(fmtDT(new Date().toISOString()), 29, 25, { align: 'center' }); d.rect(2, 29, 54, 4, 'F'); for (let i = 0; i < 9; i++) d.rect(2 + i * 6, 35, 3, 3, 'F'); d.setFontSize(8); d.text('Če vidiš 9 enakih kvadratkov, je vse v redu.', 29, 43, { align: 'center' }); await PR.printDoc(d); toast('Testni izpis poslan.', 'ok'); draw(); });
+    if (q('#pr-forget')) q('#pr-forget').onclick = () => { try { PR.dev && PR.dev.gatt.connected && PR.dev.gatt.disconnect(); } catch (e) {} PR.dev = null; PR.tx = null; PR.conf.name = ''; PR.save(); draw(); };
+  };
+  draw();
 }
 
 /* =====================================================================
