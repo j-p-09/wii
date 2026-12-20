@@ -1,7 +1,7 @@
 // WII – skupni service worker za vse aplikacije (omogoča namestitev kot aplikacijo in hitrejši zagon)
 // Vsaka aplikacija ima v svojem manifestu svoj "scope" (npr. ./posta.html), zato se nameščene
 // aplikacije med seboj ne prekrivajo, čeprav so na isti domeni.
-const CACHE = 'wii-pos-v11';
+const CACHE = 'wii-pos-v12';
 const APPS = ['posta', 'oddaja', 'blagajna', 'terminal', 'mail', 'urnik', 'fon', 'alarm', 'kamera', 'skrat'];
 const PAGES = ['./posta.html', './oddaja.html', './blagajna.html', './terminal.html', './wii-mail.html', './urnik.html', './fon.html', './alarm.html', './kamera.html', './skrat.html'];
 const SHELL = PAGES.concat(
