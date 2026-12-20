@@ -2121,7 +2121,8 @@ class ThermalDoc {
 
 const PR = {
   dev: null, tx: null, busy: false, paused: false, mtu: 180, err: null,
-  conf: (() => { try { return Object.assign({ auto: true, dark: 1, name: '' }, JSON.parse(localStorage.getItem('wii_printer') || '{}')); } catch (e) { return { auto: true, dark: 1, name: '' }; } })(),
+  conf: (() => { const d = { auto: true, dark: 1, name: '', chunk: 244, rle: false }; try { return Object.assign(d, JSON.parse(localStorage.getItem('wii_printer') || '{}')); } catch (e) { return d; } })(),
+  stats: null,
   save() { try { localStorage.setItem('wii_printer', JSON.stringify(this.conf)); } catch (e) {} this.ui(); },
   supported: () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice),
   has() { return !!this.conf.name; },
@@ -2156,12 +2157,21 @@ const PR = {
   },
   async send(bytes) {
     const tx = this.tx, write = buf => tx.writeValueWithoutResponse ? tx.writeValueWithoutResponse(buf) : tx.writeValue(buf);
+    const sizes = [244, 180, 128, 96, 64, 40, 20];
+    let si = Math.max(0, sizes.indexOf(this.conf.chunk)), okAt = -1, retry = 0, writes = 0;
+    const t0 = performance.now();
     for (let i = 0; i < bytes.length;) {
-      while (this.paused) await sleep(20);
-      const n = Math.min(this.mtu, bytes.length - i);
-      try { await write(bytes.slice(i, i + n)); i += n; await sleep(this.mtu > 20 ? 14 : 6); }
-      catch (e) { if (this.mtu > 20) { this.mtu = 20; continue; } throw e; }   // manjši paketi, če naprava ne zmore večjih
+      while (this.paused) await sleep(10);   // tiskalnik je rekel »počakaj«
+      const n = Math.min(sizes[si], bytes.length - i);
+      try { await write(bytes.slice(i, i + n)); i += n; writes++; okAt = si; retry = 0; if (writes % 16 === 0) await sleep(1); }
+      catch (e) {
+        if (okAt === si && retry < 4) { retry++; await sleep(30 * retry); continue; }   // velikost deluje – samo zasičenje
+        if (si < sizes.length - 1) { si++; retry = 0; continue; }                        // poskusi manjši paket
+        throw e;
+      }
     }
+    if (this.conf.chunk !== sizes[si]) { this.conf.chunk = sizes[si]; this.save(); }
+    this.stats = { kb: bytes.length / 1024, s: (performance.now() - t0) / 1000, chunk: sizes[si], writes };
   },
   async printCanvas(cv) {
     if (!this.on()) throw new Error('tiskalnik ni povezan');
@@ -2178,9 +2188,16 @@ const PR = {
         const row = new Array(48).fill(0); let any = false;
         for (let x = 0; x < PRN_W; x++) { const i = (y * cv.width + x) * 4, lum = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11; if (lum < 140) { row[x >> 3] |= 0x80 >> (x & 7); any = true; } }
         if (!any) { blank++; continue; }
-        flush(); P(0xA2, row.map(b => REV[b]));   // tiskalnik bere bite od najnižjega
+        flush();
+        if (this.conf.rle) {   // hitri prenos: stisnjena vrstica
+          const runs = []; let cur = -1, cnt = 0;
+          for (let x = 0; x < PRN_W; x++) { const v = (row[x >> 3] >> (7 - (x & 7))) & 1; if (v === cur && cnt < 127) cnt++; else { if (cnt) runs.push((cur << 7) | cnt); cur = v; cnt = 1; } }
+          runs.push((cur << 7) | cnt);
+          if (runs.length < 48) { P(0xBF, runs); continue; }
+        }
+        P(0xA2, row.map(b => REV[b]));   // tiskalnik bere bite od najnižjega
       }
-      blank += 90; flush();   // odmik za odtrganje
+      blank += 70; flush();   // odmik za odtrganje
       P(0xA6, [0xAA, 0x55, 0x17, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x17]); P(0xA3, [0x00]);
       await this.send(new Uint8Array(out));
     } finally { this.busy = false; }
@@ -2215,7 +2232,9 @@ function printerDlg() {
         <div class="muted" style="margin-top:6px;font-size:13px">Prižgi tiskalnik in ga <b>odklopi v aplikaciji Tiny Print</b> (tiskalnik se lahko naenkrat poveže samo z eno aplikacijo). Ni ga treba seznaniti v nastavitvah Bluetooth.</div>
         ${PR.has() ? `<div class="box" style="margin-top:12px">
           <button class="list-row" style="width:100%;text-align:left" id="pr-auto"><div class="grow"><div class="t">Samodejno natisni račun po plačilu</div><div class="s">${PR.conf.auto ? 'vklopljeno' : 'izklopljeno – račun natisneš z gumbom'}</div></div><span class="status ${PR.conf.auto ? 'ok' : ''}">${PR.conf.auto ? 'DA' : 'NE'}</span></button>
+          <button class="list-row" style="width:100%;text-align:left" id="pr-rle"><div class="grow"><div class="t">Hitri prenos (preizkusno)</div><div class="s">Stisnjeni podatki – večkrat hitreje. Če je testni izpis popačen, ga izklopi.</div></div><span class="status ${PR.conf.rle ? 'ok' : ''}">${PR.conf.rle ? 'DA' : 'NE'}</span></button>
           <div class="list-row"><div class="grow"><div class="t">Temnost izpisa</div></div>${['Svetlo', 'Normalno', 'Temno'].map((l, i) => `<button class="mini ${PR.conf.dark === i ? 'green' : 'ghost'}" data-dk="${i}">${l}</button>`).join('')}</div></div>
+          ${PR.stats ? `<div class="muted" style="margin-top:8px;font-size:13px">Zadnji izpis: ${PR.stats.kb.toFixed(1).replace('.', ',')} KB v ${PR.stats.s.toFixed(1).replace('.', ',')} s · paketi po ${PR.stats.chunk} B (${PR.stats.writes} zapisov)</div>` : ''}
           <div class="row" style="margin-top:12px"><button class="btn ghost" id="pr-test" ${on ? '' : 'disabled'}>Testni izpis</button><button class="btn red" id="pr-forget">Pozabi tiskalnik</button></div>` : ''}` : ''}
       <button class="btn ghost block" style="margin-top:10px" id="pr-x">Zapri</button>`;
     const m = ov.querySelector('.modal'), q = s => m.querySelector(s);
@@ -2224,8 +2243,9 @@ function printerDlg() {
     if (q('#pr-pair')) q('#pr-pair').onclick = () => run(() => PR.pair().catch(e => { if (e.name === 'NotFoundError' && confirm('Tiskalnika ni na seznamu? Pokažem vse Bluetooth naprave?')) return PR.pairAny(); throw e; }));
     if (q('#pr-re')) q('#pr-re').onclick = () => run(async () => { if (!PR.dev) return PR.pair(); if (!(await PR.ensure())) throw new Error('tiskalnik se ne odziva'); });
     if (q('#pr-auto')) q('#pr-auto').onclick = () => { PR.conf.auto = !PR.conf.auto; PR.save(); draw(); };
+    if (q('#pr-rle')) q('#pr-rle').onclick = () => { PR.conf.rle = !PR.conf.rle; PR.save(); draw(); };
     m.querySelectorAll('[data-dk]').forEach(b => b.onclick = () => { PR.conf.dark = +b.dataset.dk; PR.save(); draw(); });
-    if (q('#pr-test')) q('#pr-test').onclick = () => run(async () => { const d = new ThermalDoc(); d.setFontSize(16); d.setFont('helvetica', 'bold'); d.text('WII Shop', 29, 9, { align: 'center' }); d.setFontSize(9); d.setFont('helvetica', 'normal'); d.text('Testni izpis – tiskalnik deluje.', 29, 15, { align: 'center' }); d.text('Šumniki: č š ž Č Š Ž', 29, 20, { align: 'center' }); d.text(fmtDT(new Date().toISOString()), 29, 25, { align: 'center' }); d.rect(2, 29, 54, 4, 'F'); await PR.printDoc(d); toast('Testni izpis poslan.', 'ok'); });
+    if (q('#pr-test')) q('#pr-test').onclick = () => run(async () => { const d = new ThermalDoc(); d.setFontSize(16); d.setFont('helvetica', 'bold'); d.text('WII Shop', 29, 9, { align: 'center' }); d.setFontSize(9); d.setFont('helvetica', 'normal'); d.text('Testni izpis – tiskalnik deluje.', 29, 15, { align: 'center' }); d.text('Šumniki: č š ž Č Š Ž', 29, 20, { align: 'center' }); d.text(fmtDT(new Date().toISOString()), 29, 25, { align: 'center' }); d.rect(2, 29, 54, 4, 'F'); for (let i = 0; i < 9; i++) d.rect(2 + i * 6, 35, 3, 3, 'F'); d.setFontSize(8); d.text('Če vidiš 9 enakih kvadratkov, je vse v redu.', 29, 43, { align: 'center' }); await PR.printDoc(d); toast('Testni izpis poslan.', 'ok'); draw(); });
     if (q('#pr-forget')) q('#pr-forget').onclick = () => { try { PR.dev && PR.dev.gatt.connected && PR.dev.gatt.disconnect(); } catch (e) {} PR.dev = null; PR.tx = null; PR.conf.name = ''; PR.save(); draw(); };
   };
   draw();
