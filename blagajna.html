@@ -985,7 +985,7 @@ function posRight() {
   const box = $('ord-items');
   box.innerHTML = S.cart.map((i, idx) => {
     const c = lineCalc(i), vv = S.cartV.filter(v => v.uid === i.uid).length;
-    if (i.fineId) return `<button class="ord-item fine" onclick="itemOptions(${idx})"><div class="n"><svg class="ico"><use href="#i-gavel"/></svg> ${esc(i.naziv)}<small>${i.fineHalf ? `polovična kazen (plačilo v ${FINE_HALF_MIN} min) · polna ${money(i.fineFull)} WII` : 'kazen'}</small></div><div class="q">×1</div><div class="p">${i.fineHalf ? `<s>${money(i.fineFull)}</s>` : ''}${money(i.cena)}</div></button>`;
+    if (i.fineId) return `<button class="ord-item fine" onclick="itemOptions(${idx})"><div class="n"><svg class="ico"><use href="#i-gavel"/></svg> ${esc(i.naziv)}<small>${i.fineHalf ? `polovična kazen (plačilo v ${halfLbl(i.fineHalfMin ?? FINE_HALF_MIN)}) · polna ${money(i.fineFull)} WII` : 'kazen'}</small></div><div class="q">×1</div><div class="p">${i.fineHalf ? `<s>${money(i.fineFull)}</s>` : ''}${money(i.cena)}</div></button>`;
     return `<button class="ord-item" onclick="itemOptions(${idx})"><div class="n">${esc(i.naziv)}<small>${money(i.cena)} WII${i.restricted ? ' · <svg class="ico"><use href="#i-lock"/></svg>' : ''}</small>${c.d > 0 ? `<small class="dc">popust ${esc(c.dt)} (−${money(c.d)})</small>` : ''}${vv ? '<small class="dc"><svg class="ico"><use href="#i-gift"/></svg> darilni bon</small>' : ''}</div><div class="q">×${i.kol}</div><div class="p">${c.d > 0 ? `<s>${money(c.gross)}</s>` : ''}${money(c.net)}</div></button>`;
   }).join('') || '<div class="empty" style="grid-column:auto">Naročilo je prazno.<br>Dotakni se artikla.</div>';
   const t = totals();
@@ -1021,7 +1021,7 @@ function itemOptions(idx) {
     const ov = openModal(`<h3>Kazen #${esc(it.fineId)}</h3><div class="muted">${esc(f.recipient || '')} · ${esc(f.subject || '')}</div>
       <div class="kv" style="margin-top:10px"><span>Polni znesek</span><b>${money(it.fineFull)} WII</b></div>
       <div class="kv"><span>Za plačilo${it.fineHalf ? ' (polovična)' : ''}</span><b>${money(it.cena)} WII</b></div>
-      ${it.fineHalf ? `<div class="muted" style="margin:6px 0">Polovična kazen velja do ${fmtT(fineHalfUntil(f).toISOString())}.</div>` : ''}
+      ${it.fineHalf ? `<div class="muted" style="margin:6px 0">Polovična kazen velja do ${halfUntilTxt(f)}.</div>` : ''}
       <button class="paybtn r" style="margin-top:14px" id="io-d">ODSTRANI IZ NAROČILA</button><button class="btn ghost block" id="io-x">Zapri</button>`);
     ov.querySelector('#io-x').onclick = () => ov.close();
     ov.querySelector('#io-d').onclick = () => { removeCartItem(idx); ov.close(); posRight(); };
@@ -1262,7 +1262,7 @@ function payStep(step, data) {
   }
 }
 function itemsForReceipt() {
-  return S.cart.map(i => { const c = lineCalc(i); return { naziv: i.naziv, skupina: i.skupina || '', kol: i.kol, cena: i.cena, total: c.gross, discount: c.d, discountText: c.dt, net: c.net, fineId: i.fineId || null, fineHalf: !!i.fineHalf, fineFull: i.fineFull || null }; });
+  return S.cart.map(i => { const c = lineCalc(i); return { naziv: i.naziv, skupina: i.skupina || '', kol: i.kol, cena: i.cena, total: c.gross, discount: c.d, discountText: c.dt, net: c.net, fineId: i.fineId || null, fineHalf: !!i.fineHalf, fineHalfMin: i.fineHalf ? (i.fineHalfMin ?? FINE_HALF_MIN) : null, fineFull: i.fineFull || null }; });
 }
 function nextReceiptId() {
   return new Promise((res, rej) => db.ref(P + '/counters/receipt').transaction(c => (c || 0) + 1, (e, ok, snap) => (e || !ok) ? rej(e || new Error('counter')) : res(snap.val())));
@@ -2211,9 +2211,19 @@ async function printStorno(id) {
 /* =====================================================================
    KAZNI (izda administrator, plača se na blagajni)
    ===================================================================== */
-const FINE_HALF_MIN = 10;                                   // plačilo v 10 min od izdaje = polovica
-const fineHalfUntil = f => new Date(new Date(f.issuedAt).getTime() + FINE_HALF_MIN * 60000);
-const fineIsHalf = (f, at) => (at || new Date()) <= fineHalfUntil(f);
+const FINE_HALF_MIN = 10;                                   // privzeto (in za starejše kazni): plačilo v 10 min = polovica
+const fineHalfMin = f => (f && f.halfMin != null) ? +f.halfMin : FINE_HALF_MIN;   // čas polovičke določi administrator ob izdaji (0 = brez)
+const fineHasHalf = f => fineHalfMin(f) > 0;
+const fineHalfUntil = f => new Date(new Date(f.issuedAt).getTime() + fineHalfMin(f) * 60000);
+const fineIsHalf = (f, at) => fineHasHalf(f) && (at || new Date()) <= fineHalfUntil(f);
+function halfLbl(m) {
+  m = Math.round(+m || 0); if (m <= 0) return 'brez polovičke';
+  if (m % 1440 === 0) { const d = m / 1440; return d + ' ' + (d === 1 ? 'dan' : d === 2 ? 'dneva' : 'dni'); }
+  if (m < 60) return m + ' min';
+  const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + r + ' min' : '');
+}
+// do kdaj velja polovička: samo ura, če je še danes, sicer datum in ura
+const halfUntilTxt = f => { const u = fineHalfUntil(f); return u.toDateString() === new Date().toDateString() ? fmtT(u.toISOString()) : fmtDT(u.toISOString()); };
 const fineDue = f => fineIsHalf(f) ? r2(f.total / 2) : r2(f.total);
 function fineStatus(f) {
   if (!f) return 'none';
@@ -2241,10 +2251,10 @@ function tryAddFine(num) {
   if (st === 'cancelled') { toast(`Kazen #${num} je razveljavljena in je ni treba plačati.`, 'warn'); return true; }
   if (S.cart.some(i => i.fineId === num)) { toast(`Kazen #${num} je že v naročilu.`, 'warn'); return true; }
   const half = fineIsHalf(f);
-  S.cart.push({ uid: UID++, artId: null, fineId: num, fineHalf: half, fineFull: r2(f.total), naziv: `Kazen #${num} - ${f.subject}`, skupina: 'Kazni', cena: fineDue(f), kol: 1, disc: null, restricted: false });
+  S.cart.push({ uid: UID++, artId: null, fineId: num, fineHalf: half, fineHalfMin: fineHalfMin(f), fineFull: r2(f.total), naziv: `Kazen #${num} - ${f.subject}`, skupina: 'Kazni', cena: fineDue(f), kol: 1, disc: null, restricted: false });
   S.discount = null; S.cartV = [];
   posRight();
-  toast(half ? `Kazen #${num} dodana – POLOVIČNA (plačilo v 10 min): ${money(fineDue(f))} WII` : `Kazen #${num} dodana: ${money(fineDue(f))} WII${st === 'overdue' ? ' (zapadla)' : ''}`, 'ok');
+  toast(half ? `Kazen #${num} dodana – POLOVIČNA (velja do ${halfUntilTxt(f)}): ${money(fineDue(f))} WII` : `Kazen #${num} dodana: ${money(fineDue(f))} WII${st === 'overdue' ? ' (zapadla)' : ''}`, 'ok');
   return true;
 }
 // pred plačilom: znesek glede na trenutni čas, kazen še ni plačana
@@ -2255,7 +2265,7 @@ function finesCheck() {
     const f = S.fines[i.fineId], st = fineStatus(f);
     if (!f || st === 'paid' || st === 'cancelled') { S.cart.splice(S.cart.indexOf(i), 1); changed = true; toast(`Kazen #${i.fineId} ${st === 'paid' ? 'je bila medtem že plačana' : 'ni več veljavna'} – odstranjena iz naročila.`, 'warn'); return; }
     const half = fineIsHalf(f), due = fineDue(f);
-    if (due !== i.cena) { i.cena = due; i.fineHalf = half; changed = true; toast(`Rok 10 minut za polovično kazen #${i.fineId} je potekel – znesek je zdaj ${money(due)} WII.`, 'warn'); }
+    if (due !== i.cena) { i.cena = due; i.fineHalf = half; changed = true; toast(`Rok za polovično kazen #${i.fineId} (${halfLbl(fineHalfMin(f))}) je potekel – znesek je zdaj ${money(due)} WII.`, 'warn'); }
   });
   if (changed) posRight();
   return !changed;
@@ -2286,7 +2296,7 @@ function viewFines() {
     const st = fineStatus(f), half = (st === 'open' || st === 'overdue') && fineIsHalf(f);
     return `<div class="list-row"><div class="grow"><div class="t">#${esc(f.number)} · ${esc(f.recipient)}</div>
       <div class="s">${esc(f.subject)}</div>
-      <div class="s">Izdano ${fmtDT(f.issuedAt)} · rok ${fmtDT(f.dueAt)}${half ? ` · <b style="color:var(--success)">polovična do ${fmtT(fineHalfUntil(f).toISOString())}</b>` : ''}${st === 'paid' ? ` · plačano ${money(f.paidAmount)} WII${f.halved ? ' (pol.)' : ''}` : ''}</div></div>
+      <div class="s">Izdano ${fmtDT(f.issuedAt)} · rok ${fmtDT(f.dueAt)}${half ? ` · <b style="color:var(--success)">polovična do ${halfUntilTxt(f)}</b>` : ''}${st === 'paid' ? ` · plačano ${money(f.paidAmount)} WII${f.halved ? ' (pol.)' : ''}` : ''}</div></div>
       <b style="white-space:nowrap">${money(f.total)} WII</b>${fineChip(f)}
       <button class="mini ghost" onclick="fineDetail('${f.number}')">Podrobnosti</button><button class="mini" onclick="printFine('${f.number}')">Natisni</button></div>`;
   }).join('') || '<div class="muted" style="padding:10px 0">Ni kazni.</div>';
@@ -2303,10 +2313,10 @@ function fineDetail(num) {
       ${fineOrders(f).map((o, i) => `<div class="kv"><span>${i + 1}. ${esc(o.desc)}</span><b>${money(o.amount)} WII</b></div>`).join('')}
       <div class="kv" style="font-size:17px"><span><b>Skupaj</b></span><b>${money(f.total)} WII</b></div>
       <div class="kv"><span>Rok plačila</span><b style="${st === 'overdue' ? 'color:var(--danger)' : ''}">${fmtDT(f.dueAt)}</b></div>
-      ${half ? `<div class="kv"><span>Polovična kazen (plačilo do ${fmtT(fineHalfUntil(f).toISOString())})</span><b style="color:var(--success)">${money(f.total / 2)} WII</b></div>` : ''}
+      ${half ? `<div class="kv"><span>Polovična kazen (plačilo do ${halfUntilTxt(f)})</span><b style="color:var(--success)">${money(f.total / 2)} WII</b></div>` : ''}
       ${st === 'paid' ? `<label class="lbl" style="margin-top:10px">Plačilo</label>
         <div class="kv"><span>Plačano</span><b>${fmtDT(f.paidAt)}</b></div>
-        <div class="kv"><span>Znesek</span><b>${money(f.paidAmount)} WII${f.halved ? ' (polovična – v 10 min)' : ''}</b></div>
+        <div class="kv"><span>Znesek</span><b>${money(f.paidAmount)} WII${f.halved ? ` (polovična – v ${halfLbl(fineHalfMin(f))})` : ''}</b></div>
         <div class="kv"><span>Način / račun</span><b>${methodLabel(f.paidMethod)} · #${String(f.receiptId).padStart(3, '0')}</b></div>
         <div class="kv"><span>Blagajnik</span><b>${esc(f.paidBy || '')}</b></div>
         ${f.paidCustomer ? `<div class="kv"><span>Plačnik (kartica)</span><b>${esc(f.paidCustomer)}</b></div>` : ''}` : ''}
@@ -2361,8 +2371,9 @@ function voidFine(num) {
 /* ---------- admin: izdaja nove kazni ---------- */
 function issueFine() {
   if (!isAdmin()) return;
-  let dueDays = 7;
-  const ov = openModal(`<h3>Nova kazen</h3><div class="muted">Vsa polja so obvezna. Če stranka kazen plača v ${FINE_HALF_MIN} minutah od izdaje, se kazen razpolovi.</div>
+  let dueDays = 7, halfMin = FINE_HALF_MIN;
+  const HALF_OPT = [[0, 'Brez'], [5, '5 min'], [10, '10 min'], [30, '30 min'], [60, '1 h'], [1440, '24 h']];
+  const ov = openModal(`<h3>Nova kazen</h3><div class="muted">Vsa polja so obvezna. Spodaj določiš, koliko časa po izdaji lahko stranka plača samo polovico.</div>
     <label class="lbl" style="margin-top:12px">Prejemnik kazni</label>
     <input id="fi-r" class="inp kb" data-kb="text" data-cap="1" maxlength="60" readonly inputmode="none" autocomplete="off" placeholder="Ime in priimek">
     <div class="fine-sugg" id="fi-sugg"></div>
@@ -2377,6 +2388,9 @@ function issueFine() {
     <label class="lbl" style="margin-top:10px">Rok plačila</label>
     <div class="qgrid" id="fi-due">${[[1, '1 dan'], [3, '3 dni'], [7, '7 dni'], [14, '14 dni'], [30, '30 dni'], [60, '60 dni']].map(d => `<button data-d="${d[0]}">${d[1]}</button>`).join('')}</div>
     <div class="muted" id="fi-dued" style="margin-bottom:6px"></div>
+    <label class="lbl" style="margin-top:10px">Polovička velja</label>
+    <div class="qgrid" id="fi-half">${HALF_OPT.map(h => `<button data-h="${h[0]}">${h[1]}</button>`).join('')}<button data-h="custom">Po meri …</button></div>
+    <div class="muted" id="fi-halfd" style="margin-bottom:6px"></div>
     <div class="row"><button class="btn ghost" id="fi-x">Prekliči</button><button class="btn green" id="fi-ok">Izdaj kazen</button></div>`, true);
   const ordersEl = ov.querySelector('#fi-orders');
   const addOrder = (desc, amount) => {
@@ -2393,8 +2407,23 @@ function issueFine() {
   const upd = () => {
     const sum = r2(orders().reduce((s, o) => s + (isNaN(o.amount) ? 0 : o.amount), 0));
     ov.querySelector('#fi-sum').innerHTML = `<div class="kv" style="font-size:17px"><span><b>Skupaj za plačilo</b></span><b>${money(sum)} WII</b></div>
-      <div class="kv"><span>Ob plačilu v ${FINE_HALF_MIN} min od izdaje</span><b style="color:var(--success)">${money(sum / 2)} WII</b></div>`;
+      ${halfMin > 0 ? `<div class="kv"><span>Ob plačilu v ${halfLbl(halfMin)} od izdaje</span><b style="color:var(--success)">${money(sum / 2)} WII</b></div>` : '<div class="kv"><span>Polovička</span><b>brez</b></div>'}`;
   };
+  const drawHalf = () => {
+    const preset = HALF_OPT.some(h => h[0] === halfMin);
+    ov.querySelectorAll('#fi-half button').forEach(b => b.classList.toggle('on', b.dataset.h === 'custom' ? !preset : +b.dataset.h === halfMin));
+    const cb = ov.querySelector('#fi-half [data-h="custom"]'); cb.textContent = preset ? 'Po meri …' : halfLbl(halfMin);
+    ov.querySelector('#fi-halfd').textContent = halfMin > 0 ? `Če kazen plača v ${halfLbl(halfMin)} od izdaje, plača samo polovico.` : 'Polovičke ni – vedno se plača cel znesek.';
+    upd();
+  };
+  ov.querySelector('#fi-half').addEventListener('click', e => {
+    const b = e.target.closest('button[data-h]'); if (!b) return;
+    if (b.dataset.h !== 'custom') { halfMin = +b.dataset.h; return drawHalf(); }
+    promptNumber({ title: 'Polovička po meri', label: 'Koliko MINUT po izdaji velja polovička? (npr. 15, 45, 120, 2880 = 2 dni)', decimal: false, okText: 'Nastavi' }, v => {
+      v = Math.round(v); if (!(v > 0) || v > 43200) return toast('Vnesi od 1 do 43200 minut (30 dni).', 'err');
+      halfMin = v; drawHalf();
+    });
+  });
   const drawDue = () => {
     ov.querySelectorAll('#fi-due button').forEach(b => b.classList.toggle('on', +b.dataset.d === dueDays));
     const d = new Date(); d.setDate(d.getDate() + dueDays); d.setHours(23, 59, 0, 0);
@@ -2427,11 +2456,11 @@ function issueFine() {
     const due = new Date(); due.setDate(due.getDate() + dueDays); due.setHours(23, 59, 0, 0);
     const btn = ov.querySelector('#fi-ok'); btn.disabled = true;
     try {
-      const f = await createFine({ recipient, subject, reason, orders: os, total, dueAt: due.toISOString() });
+      const f = await createFine({ recipient, subject, reason, orders: os, total, dueAt: due.toISOString(), halfMin });
       ov.close(); fineIssued(f);
     } catch (e) { btn.disabled = false; toast('Napaka: ' + (e.message || e), 'err'); }
   };
-  addOrder(); upd(); drawDue();
+  addOrder(); upd(); drawDue(); drawHalf();
   kbShow(rIn);
 }
 // unikatna 6-mestna številka kazni (zasede se atomarno)
@@ -2450,7 +2479,7 @@ function fineIssued(f) {
     <h2 style="color:var(--success)">Kazen izdana</h2><div class="muted">${esc(f.recipient)} · ${esc(f.subject)}</div>
     <div style="font-size:15px;color:var(--muted);margin-top:10px">ŠTEVILKA KAZNI</div><div style="font-size:40px;font-weight:800;letter-spacing:4px">${esc(f.number)}</div></div>
     <div class="kv"><span>Znesek</span><b>${money(f.total)} WII</b></div>
-    <div class="kv"><span>Polovična do ${fmtT(fineHalfUntil(f).toISOString())}</span><b style="color:var(--success)">${money(f.total / 2)} WII</b></div>
+    ${fineHasHalf(f) ? `<div class="kv"><span>Polovična do ${halfUntilTxt(f)} (${halfLbl(fineHalfMin(f))})</span><b style="color:var(--success)">${money(f.total / 2)} WII</b></div>` : '<div class="kv"><span>Polovička</span><b>brez</b></div>'}
     <div class="kv"><span>Rok plačila</span><b>${fmtDT(f.dueAt)}</b></div>
     <button class="btn green block" style="margin-top:12px" id="fs-p">NATISNI LISTEK</button>
     <button class="btn ghost block" style="margin-top:8px" id="fs-x">Zapri</button>`);
@@ -2668,7 +2697,7 @@ function drawReceipt(doc, r, isCopy) {
     y += lines.length * 3.3;
     if (it.fineHalf) {
       doc.setFontSize(6.5);
-      doc.text(`polovicna kazen (placano v ${FINE_HALF_MIN} min), polna ${money(it.fineFull)}`, 4, y);
+      doc.text(cleanText(`polovična kazen (plačano v ${halfLbl(it.fineHalfMin ?? FINE_HALF_MIN)}), polna ${money(it.fineFull)}`), 4, y);
       y += 3.3;
     }
     if (it.discount > 0) {
@@ -2810,15 +2839,15 @@ function drawFine(doc, f) {
   doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
   doc.text('SKUPAJ:', L, y); doc.text(`${money(f.total)} WII`, R, y, { align: 'right' }); y += 6;
   doc.setFontSize(8.5); doc.text(cleanText('Rok plačila:'), L, y); doc.text(fmtDT(f.dueAt), R, y, { align: 'right' }); y += 7;
-  if (st !== 'paid' && st !== 'cancelled') band(`V ${FINE_HALF_MIN} MIN SAMO ${money(f.total / 2)} WII`, `ce placate do ${fmtT(fineHalfUntil(f).toISOString())} se kazen razpolovi`);
+  if (st !== 'paid' && st !== 'cancelled' && fineHasHalf(f)) band(`POLOVIČKA: ${money(f.total / 2)} WII`, `ob plačilu do ${halfUntilTxt(f)}`);
   y += 1; drawDashedLine(doc, y); y += 5;
   wrap(cleanText('NAVODILO ZA PLAČILO:'), 8, 'bold'); y += 0.5;
   [
     '1. Kazen placate na blagajni WII Shop.',
     '2. Blagajniku povejte stevilko kazni ali pokazite QR kodo s tega listka.',
     '3. Placate lahko z gotovino ali kartico.',
-    `4. Ce kazen placate v ${FINE_HALF_MIN} minutah od izdaje, placate samo polovico zneska.`,
-    '5. Kazen morate placati do roka placila.'
+    ...(fineHasHalf(f) ? [`4. Ce kazen placate v ${cleanText(halfLbl(fineHalfMin(f)))} od izdaje (do ${halfUntilTxt(f)}), placate samo polovico zneska.`] : []),
+    `${fineHasHalf(f) ? 5 : 4}. Kazen morate placati do roka placila.`
   ].forEach(t => { wrap(t, 7, 'normal', L, 54, 3.2); y += 0.6; });
   y += 2; drawDashedLine(doc, y); y += 4;
   const qr = new QRious({ value: `WII-KAZEN-${f.number}`, size: 200 });
