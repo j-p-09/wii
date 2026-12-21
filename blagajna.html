@@ -215,10 +215,111 @@ textarea.inp{resize:vertical;min-height:84px;font-size:16px;line-height:1.35}
 .fine-reason{white-space:pre-wrap;background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:15px}
 .qgrid button.on{background:var(--primary);color:#fff}
 .ord-item.fine{background:#fff7f7;border-left:4px solid var(--danger)}
+
+/* =====================================================================
+   PROFESIONALNI VIDEZ (enoten sloj čez osnovne sloge)
+   ===================================================================== */
+:root{
+  --bg:#f2f4f7; --card:#fff; --primary:#1f4fd1; --primary-d:#173da6; --text:#0f172a; --muted:#64748b;
+  --danger:#c62f3a; --success:#16794a; --warn:#d99211; --border:#e2e8f0; --line:#eef1f5;
+  --nav:#0b1220; --nav2:#141d2f; --ring:0 0 0 3px rgba(31,79,209,.18);
+  --sh1:0 1px 2px rgba(15,23,42,.05),0 1px 1px rgba(15,23,42,.03); --sh2:0 8px 24px rgba(15,23,42,.08);
+}
+*{font-family:'Inter','Segoe UI',system-ui,-apple-system,'Helvetica Neue',sans-serif;letter-spacing:-.005em}
+body{font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased}
+/* prijava */
+#login{background:radial-gradient(1200px 500px at 50% -10%,#dfe7fb 0,transparent 60%),var(--bg);justify-content:center}
+.login-card{border-radius:16px;border:1px solid var(--border);box-shadow:var(--sh2);padding:30px 28px 24px;max-width:420px}
+.login-card h1{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--text);font-size:22px;font-weight:700;letter-spacing:-.02em}
+.login-card h1::before{content:"WII";display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;background:var(--nav);color:#fff;font-size:13px;font-weight:800;letter-spacing:.5px}
+.login-card .sub{font-size:13px;margin:6px 0 22px}
+.ver{font-size:11px;letter-spacing:3px;font-weight:600;color:#94a3b8}
+.quick button{background:#fff;border:1px solid var(--border);border-radius:10px;font-size:14px;padding:10px 14px;font-weight:600}
+.quick button.on{background:#ecfdf3;border-color:#86d7a8;color:#0f5132}
+.quick-title,.lbl{font-size:11px;letter-spacing:.08em;font-weight:700;color:#7b8798}
+/* polja */
+.inp{border:1px solid #cfd6e1;border-radius:10px;font-size:17px;padding:13px 14px;transition:border-color .15s,box-shadow .15s}
+.inp.kb-active,.inp:focus{border-color:var(--primary);box-shadow:var(--ring)}
+.inp::placeholder{color:#a3acb9}
+/* gumbi */
+.btn{border-radius:10px;font-size:15px;font-weight:600;padding:14px 18px;letter-spacing:.01em;box-shadow:var(--sh1);transition:filter .15s,transform .05s}
+.btn:active,.mini:active,.paybtn:active,.bigbtn:active{transform:translateY(1px)}
+.btn:hover,.mini:hover,.paybtn:hover,.bigbtn:hover{filter:brightness(1.06)}
+.btn.ghost{background:#fff;color:var(--text);border:1px solid var(--border)}
+.btn.green{background:var(--success)} .btn.red{background:var(--danger)} .btn.warn{background:#f4b63f;color:#2b1d00} .btn.vio{background:#5b3fc4}
+.mini{border-radius:8px;font-weight:600;font-size:13px;padding:8px 12px}
+.mini.ghost{background:#fff;border:1px solid var(--border);color:var(--text)}
+.bigbtn{border-radius:12px;font-size:16px;font-weight:700;letter-spacing:.02em;padding:20px;box-shadow:var(--sh1)}
+/* zgornja vrstica */
+#topbar{background:var(--nav);border-bottom:1px solid #1e293b;padding:8px 14px;padding-top:calc(8px + env(safe-area-inset-top));gap:8px}
+#topbar .back,#topbar .out,#topbar .prn{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:9px;font-weight:600}
+#topbar .back:hover,#topbar .out:hover,#topbar .prn:hover{background:rgba(255,255,255,.12)}
+#topbar .back{font-size:14px;padding:8px 12px}
+#topbar .ttl{font-size:16px;font-weight:600;letter-spacing:.01em}
+#topbar .uname{font-size:12px;opacity:.85}
+.pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);font-size:11px;letter-spacing:.06em;padding:5px 10px}
+.pill.on{background:rgba(34,197,94,.16);border-color:rgba(34,197,94,.5);color:#86efac}
+#topbar .prn::after{box-shadow:0 0 0 2px var(--nav)}
+/* vsebina */
+.page{padding:20px 18px;max-width:960px}
+.box{border-radius:12px;border:1px solid var(--border);box-shadow:var(--sh1);padding:18px}
+.box h3{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#334155;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.muted{font-size:13.5px}
+.kv{border-bottom:1px solid var(--line);font-size:14.5px;padding:7px 0}
+.kv span{color:#475569}
+.list-row{border-bottom:1px solid var(--line)}
+.list-row .t{font-weight:600}
+.status{font-size:11.5px;font-weight:700;letter-spacing:.03em;padding:4px 9px;border-radius:6px}
+.sect{font-size:11px;letter-spacing:.14em;color:#94a3b8;margin-top:14px}
+/* meni */
+.tiles{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.tile-menu{display:flex;flex-direction:column;align-items:flex-start;gap:14px;text-align:left;padding:18px 18px 16px;border-radius:12px;border:1px solid var(--border);box-shadow:var(--sh1);color:var(--text);font-size:13px;font-weight:700;letter-spacing:.06em;min-height:118px;transition:border-color .15s,box-shadow .15s,transform .15s}
+.tile-menu:hover{border-color:#c3cee0;box-shadow:var(--sh2);transform:translateY(-1px)}
+.tile-menu .ic{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:10px;background:#eef3ff;color:var(--primary);font-size:22px;margin:0}
+.tile-menu.adm{background:#fff;border-color:var(--border)}
+.tile-menu.adm .ic{background:#0b1220;color:#fff}
+.tile-menu.locked{opacity:.55}
+.tile-menu .badge{position:absolute;top:14px;right:14px;min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--danger);color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:0}
+/* blagajna */
+#pos-left{background:var(--bg)}
+#pos-right{border-left:1px solid var(--border)}
+.ord-head{font-size:11px;letter-spacing:.14em;color:#7b8798;font-weight:700}
+.tile{border-radius:10px;font-weight:600;font-size:14.5px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12),0 1px 2px rgba(15,23,42,.08)}
+.ord-btns button{border-radius:10px;font-weight:700;font-size:14px}
+.ord-btns .pay{font-size:17px;letter-spacing:.02em}
+#ord-totals .tot{font-weight:700;letter-spacing:-.01em}
+.search-row button,.crumb button{background:#fff;border:1px solid var(--border)}
+/* okna */
+.overlay{background:rgba(11,18,32,.55);backdrop-filter:blur(2px)}
+.modal{border-radius:14px;border:1px solid var(--border);box-shadow:0 24px 60px rgba(11,18,32,.28);padding:22px}
+.modal h3{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.modal .amt{color:var(--text);font-weight:700;letter-spacing:-.02em}
+.paybtn{border-radius:12px;font-size:17px;font-weight:700;box-shadow:var(--sh1)}
+.paybtn.p{background:#5b3fc4}
+.qgrid button{background:#fff;border:1px solid var(--border);border-radius:9px;font-weight:600}
+.qgrid button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.seg{background:#e9edf3;border-radius:10px}
+.seg button{font-weight:600;font-size:14px}
+.chip{background:#fff;border:1px solid var(--border);border-radius:9px;font-weight:600}
+.chip.sel{background:var(--primary);border-color:var(--primary);color:#fff}
+.toast{border-radius:10px;font-weight:600;box-shadow:0 10px 30px rgba(11,18,32,.25)}
+.toast.ok{background:#0f5132}.toast.err{background:var(--danger)}.toast.warn{background:#f4b63f;color:#2b1d00}
+.devseg{background:#eef1f6;border-radius:10px}
+/* naročila */
+.ocard{background:#fff;border:1px solid var(--border);border-left:4px solid var(--primary);border-radius:12px;padding:14px 16px;margin-bottom:12px;box-shadow:var(--sh1)}
+.ocard.urg{border-left-color:var(--danger)}
+.ocard.closed{border-left-color:#cbd5e1;opacity:.8}
+.ocard .oh{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;font-size:15.5px}
+.ocard .oh span{white-space:nowrap}
+.ocard .os{font-size:13px;color:var(--muted);margin-top:4px}
+.ocard .ob{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;justify-content:flex-end}
+.ocard .ob:empty{display:none}
+.oitem{display:grid;grid-template-columns:1fr 38px 34px 38px 38px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-weight:600}
+.oitem b{text-align:center}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-backspace" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-shift" viewBox="0 0 24 24"><path d="M9 18v-6H5l7-8 7 8h-4v6Z"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 9v4l2 2"/></symbol><symbol id="i-gavel" viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.1 2.1 0 1 1-3-3l8-8"/><path d="m16 16 6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-backspace" viewBox="0 0 24 24"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/></symbol><symbol id="i-banknote" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol><symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></symbol><symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol><symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="i-package" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5Z"/><path d="m3 8 9 5 9-5M12 13v8M7.5 5.5l9 5"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol><symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></symbol><symbol id="i-receipt" viewBox="0 0 24 24"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2l-3 2-3-2-2 2-2-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol><symbol id="i-shift" viewBox="0 0 24 24"><path d="M9 18v-6H5l7-8 7 8h-4v6Z"/></symbol><symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M10 2h4M12 9v4l2 2"/></symbol><symbol id="i-gavel" viewBox="0 0 24 24"><path d="m14.5 12.5-8 8a2.1 2.1 0 1 1-3-3l8-8"/><path d="m16 16 6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol><symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol><symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></symbol><symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol></svg>
 <div id="root">
 
   <!-- PRIJAVA -->
@@ -477,7 +578,7 @@ const S = {
   cart: [], discount: null, cartV: [], view: 'menu', group: null,
   watchRef: null, watchCode: null, terminalOnline: false, request: null,
   payOv: null, payStep: '', finalizing: {}, lastReceipt: null, showMonth: false, artFilter: '',
-  tipsCache: {}, payUser: null, rcQ: '', fines: {}, fnQ: '', fnF: 'all', stornoLog: {}
+  tipsCache: {}, payUser: null, rcQ: '', fines: {}, fnQ: '', fnF: 'all', stornoLog: {}, orders: {}, ordF: 'open', ordSeen: null
 };
 let UID = 1;
 const can = p => !!S.emp && (S.emp.role === 'admin' || !!(S.emp.perms && S.emp.perms[p]));
@@ -502,6 +603,7 @@ function startListeners() {
   listen('receipts', P + '/receipts', 500);
   listen('fines', P + '/fines');
   listen('stornoLog', P + '/stornoLog', 500);
+  listen('orders', P + '/orders');
   db.ref(BANK_USERS).on('value', s => {
     const v = s.val(); S.users = v ? Object.values(v).filter(Boolean) : [];
     if (S.emp && S.view === 'settings') viewSettings();
@@ -519,6 +621,7 @@ function onData(key) {
   }
   if (key === 'groups' || key === 'articles') seedIfNeeded();
   if (key === 'active') { renderLoginQuick(); watchSession(); }
+  if (key === 'orders') { ordNotify(); ordAutoPrint(); }
   if (S.emp) { refreshTopbar(); refreshView(); }
 }
 function ensureAdmin() {
@@ -575,7 +678,8 @@ function login() {
   const e = Object.values(S.employees).find(x => (x.username || '').toLowerCase() === u && x.password === p);
   if (!e) { $('lg-err').textContent = 'Napačno uporabniško ime ali geslo!'; $('lg-pass').value = ''; return; }
   $('lg-err').textContent = '';
-  S.emp = e; try { localStorage.setItem('wii_pos_emp', e.id); } catch (x) {}
+  S.emp = e; try { localStorage.setItem('wii_pos_emp', e.id); localStorage.setItem('wii_ord_due', e.id); } catch (x) {}
+  S.ordSeen = null;
   $('lg-user').value = ''; $('lg-pass').value = ''; kbHide();
   showApp();
 }
@@ -587,7 +691,7 @@ function showApp() {
 function logout(force) {
   const doIt = () => {
     S.emp = null; S.cart = []; S.discount = null; S.cartV = []; watchSession();
-    try { localStorage.removeItem('wii_pos_emp'); } catch (x) {}
+    try { localStorage.removeItem('wii_pos_emp'); localStorage.removeItem('wii_ord_due'); } catch (x) {}
     $('app').style.display = 'none'; $('login').style.display = 'flex'; kbHide();
     $('modal-root').innerHTML = ''; renderLoginQuick();
   };
@@ -598,8 +702,8 @@ function logout(force) {
 /* =====================================================================
    NAVIGACIJA
    ===================================================================== */
-const TITLES = { menu: 'Meni', work: 'Delovni čas', pos: 'Blagajna', artikli: 'Artikli', docs: 'Dokumenti', connect: 'Poveži', settings: 'Nastavitve', vouchers: 'Darilni boni', receipts: 'Računi', payroll: 'Plače', fines: 'Kazni' };
-const ADMIN_VIEWS = ['vouchers', 'receipts', 'payroll', 'fines'];
+const TITLES = { menu: 'Meni', work: 'Delovni čas', pos: 'Blagajna', artikli: 'Artikli', docs: 'Dokumenti', connect: 'Poveži', settings: 'Nastavitve', vouchers: 'Darilni boni', receipts: 'Računi', payroll: 'Plače', fines: 'Kazni', orders: 'Naročila', myorders: 'Moja naročila' };
+const ADMIN_VIEWS = ['vouchers', 'receipts', 'payroll', 'fines', 'orders'];
 function go(v) {
   if (v === 'artikli' && !can('artikli')) return toast('Za odpiranje artiklov potrebuješ pooblastilo.', 'err');
   if (ADMIN_VIEWS.includes(v) && !isAdmin()) return toast('Ta del je dostopen samo administratorju.', 'err');
@@ -642,7 +746,7 @@ function refreshTopbar() {
 }
 function refreshView() {
   if (!S.emp) return;
-  const f = { menu: viewMenu, work: viewWork, pos: viewPos, artikli: viewArtikli, docs: viewDocs, connect: viewConnect, settings: viewSettings, vouchers: viewVouchers, receipts: viewReceipts, payroll: viewPayroll, fines: viewFines }[S.view];
+  const f = { menu: viewMenu, work: viewWork, pos: viewPos, artikli: viewArtikli, docs: viewDocs, connect: viewConnect, settings: viewSettings, vouchers: viewVouchers, receipts: viewReceipts, payroll: viewPayroll, fines: viewFines, orders: viewOrders, myorders: viewMyOrders }[S.view];
   if (f) f();
 }
 function fetchTips(empId) {
@@ -654,12 +758,13 @@ const tipsForShift = (list, shiftId) => r2((list || []).filter(t => t.shiftId ==
 function viewMenu() {
   const tiles = [
     ['work', '<svg class="ico"><use href="#i-timer"/></svg>', 'DELAVNI ČAS', true], ['pos', '<svg class="ico"><use href="#i-receipt"/></svg>', 'BLAGAJNA', true], ['artikli', '<svg class="ico"><use href="#i-package"/></svg>', 'ARTIKLI', can('artikli')],
-    ['docs', '<svg class="ico"><use href="#i-file"/></svg>', 'DOKUMENTI', true], ['connect', '<svg class="ico"><use href="#i-link"/></svg>', 'POVEŽI', true]
+    ['myorders', '<svg class="ico"><use href="#i-clipboard"/></svg>', 'MOJA NAROČILA', true], ['docs', '<svg class="ico"><use href="#i-file"/></svg>', 'DOKUMENTI', true], ['connect', '<svg class="ico"><use href="#i-link"/></svg>', 'POVEŽI', true]
   ];
+  const myN = myOrders().length;
   if (!isAdmin()) tiles.push(['settings', '<svg class="ico"><use href="#i-settings"/></svg>', 'NASTAVITVE', true]);
-  let h = tiles.map(t => `<button class="tile-menu ${t[3] ? '' : 'locked'}" onclick="go('${t[0]}')"><span class="ic">${t[1]}</span>${t[2]}</button>`).join('');
+  let h = tiles.map(t => `<button class="tile-menu ${t[3] ? '' : 'locked'}" onclick="go('${t[0]}')"><span class="ic">${t[1]}</span>${t[2]}${t[0] === 'myorders' && myN ? `<span class="badge">${myN}</span>` : ''}</button>`).join('');
   if (isAdmin()) {
-    const adm = [['vouchers', '<svg class="ico"><use href="#i-gift"/></svg>', 'DARILNI BONI'], ['receipts', '<svg class="ico"><use href="#i-folder"/></svg>', 'RAČUNI'], ['payroll', '<svg class="ico"><use href="#i-banknote"/></svg>', 'PLAČE'], ['fines', '<svg class="ico"><use href="#i-gavel"/></svg>', 'KAZNI'], ['settings', '<svg class="ico"><use href="#i-settings"/></svg>', 'NASTAVITVE']];
+    const adm = [['vouchers', '<svg class="ico"><use href="#i-gift"/></svg>', 'DARILNI BONI'], ['receipts', '<svg class="ico"><use href="#i-folder"/></svg>', 'RAČUNI'], ['payroll', '<svg class="ico"><use href="#i-banknote"/></svg>', 'PLAČE'], ['fines', '<svg class="ico"><use href="#i-gavel"/></svg>', 'KAZNI'], ['orders', '<svg class="ico"><use href="#i-list"/></svg>', 'NAROČILA'], ['settings', '<svg class="ico"><use href="#i-settings"/></svg>', 'NASTAVITVE']];
     h += '<div class="sect">ADMINISTRATOR</div>' + adm.map(t => `<button class="tile-menu adm" onclick="go('${t[0]}')"><span class="ic">${t[1]}</span>${t[2]}</button>`).join('');
   }
   $('page').innerHTML = `<div class="tiles">${h}</div>`;
@@ -1365,7 +1470,8 @@ function viewArtikli() {
     <div class="box"><h3>Artikli ${S.artFilter && S.groups[S.artFilter] ? '· ' + esc(S.groups[S.artFilter].name) : ''}</h3>
       ${arts.map(a => `<div class="list-row"><div class="grow"><div class="t"><i class="dot" style="background:${safeCol(a.color, '#0a58ca')}"></i>${isRestricted(a) ? '<svg class="ico"><use href="#i-lock"/></svg> ' : ''}${esc(a.name)}</div><div class="s">${esc((S.groups[a.group] || {}).name || '—')} · ${money(a.price)} WII</div></div>
         <button class="mini ghost" onclick="editArticle('${a.id}')">Uredi</button><button class="mini red" onclick="delArticle('${a.id}')">Briši</button></div>`).join('') || '<span class="muted">Ni artiklov.</span>'}
-      <button class="btn block" style="margin-top:12px" onclick="editArticle()">+ Nov artikel</button></div>`;
+      <button class="btn block" style="margin-top:12px" onclick="editArticle()">+ Nov artikel</button>
+      ${isAdmin() ? '<button class="btn ghost block" style="margin-top:8px" onclick="printArticles()"><svg class="ico"><use href="#i-printer"/></svg> Natisni seznam vseh artiklov</button>' : ''}</div>`;
 }
 function restrictedToggle(on, label) {
   return `<button class="tgl ${on ? 'on' : ''}" id="rs-tgl"><span>${label}<br><span class="muted" style="font-weight:400">Obračunajo jih lahko samo uporabniki s pooblastilom.</span></span><span class="sw"></span></button>`;
@@ -1440,7 +1546,7 @@ function viewDocs() {
   $('page').innerHTML = `
     <div class="box"><h3>Zadnji račun</h3><div class="muted">Natisne zadnji račun, ki si ga izdal.</div>
       <button class="bigbtn" style="margin-top:12px" onclick="printLast()">NATISNI ZADNJI RAČUN</button></div>
-    ${can('storno') ? `<div class="box"><h3>Storno računa</h3><div class="muted">Vrnitev računa. Podpišeta se stranka in zaposleni, denar se samodejno vrne (kartica) oziroma ga vrneš iz blagajne (gotovina).</div>
+    ${isAdmin() ? `<div class="box"><h3>Storno računa</h3><div class="muted">Vrnitev računa. Podpišeta se stranka in zaposleni, denar se samodejno vrne (kartica) oziroma ga vrneš iz blagajne (gotovina).</div>
       <button class="bigbtn" style="margin-top:12px;background:var(--danger)" onclick="openStorno()">STORNIRAJ RAČUN</button></div>` : ''}
     <div class="box"><h3>Napitnina na kartici</h3>
       ${!loaded ? '<span class="muted">Nalaganje…</span>' : `
@@ -1550,7 +1656,7 @@ function receiptDetail(id) {
       <div class="kv"><span>Vrnjeno</span><b>${money(r.storno.refund)} WII · ${stornoWay(r.storno)}</b></div>
       <div class="fine-reason" style="margin-top:6px">${esc(r.storno.reason)}</div>` : ''}</div>
     <button class="btn green block" id="rd-p">NATISNI (KOPIJA)</button>
-    ${r.storno && !r.storno.pending ? '<button class="btn block" style="margin-top:8px;background:#212529" id="rd-sp">NATISNI STORNO S PODPISOMA</button>' : can('storno') ? '<button class="btn red block" style="margin-top:8px" id="rd-s">STORNIRAJ RAČUN</button>' : ''}
+    ${r.storno && !r.storno.pending ? '<button class="btn block" style="margin-top:8px;background:#212529" id="rd-sp">NATISNI STORNO S PODPISOMA</button>' : isAdmin() ? '<button class="btn red block" style="margin-top:8px" id="rd-s">STORNIRAJ RAČUN</button>' : ''}
     <button class="btn ghost block" style="margin-top:8px" id="rd-x">Zapri</button>`);
   ov.querySelector('#rd-p').onclick = () => printReceiptCopy(id);
   if (ov.querySelector('#rd-s')) ov.querySelector('#rd-s').onclick = () => { ov.close(); stornoStart(id); };
@@ -1558,6 +1664,173 @@ function receiptDetail(id) {
   ov.querySelector('#rd-x').onclick = () => ov.close();
 }
 function printReceiptCopy(id) { const r = S.receipts[rk(id)]; if (r) generateReceiptPDF(r, true); }
+
+/* =====================================================================
+   NAROČILA (administrator dodeli uporabniku; uporabnik jih opravi)
+   ===================================================================== */
+const ORD_ST = { new: ['wr', 'Novo'], progress: ['ok', 'V delu'], done: ['gr', 'Opravljeno'], cancelled: ['no', 'Preklicano'] };
+const ordNo = o => '#' + String(o.no || 0).padStart(3, '0');
+const ordOpen = o => o && (o.status === 'new' || o.status === 'progress');
+const ordLate = o => ordOpen(o) && o.due && new Date(o.due) < new Date();
+const ordChip = o => { const s = ORD_ST[o.status] || ['gr', '?']; return `<span class="status ${s[0]}">${s[1]}</span>${ordLate(o) ? ' <span class="status no">Zamuja</span>' : ''}${o.urgent && ordOpen(o) ? ' <span class="status st">NUJNO</span>' : ''}`; };
+const ordSort = (a, b) => (ordOpen(b) - ordOpen(a)) || ((b.urgent ? 1 : 0) - (a.urgent ? 1 : 0)) || String(a.due || '9').localeCompare(String(b.due || '9')) || (a.no - b.no);
+const allOrders = () => Object.values(S.orders || {}).filter(o => o && o.id);
+function myOrders(all) { if (!S.emp) return []; return allOrders().filter(o => o.assignedTo === S.emp.id && (all || ordOpen(o))).sort(ordSort); }
+function ordItemsHtml(o) {
+  return (o.items || []).length ? `<div style="margin:6px 0">${o.items.map(i => `<div class="kv"><span>${esc(i.name)}</span><b>${i.kol} ×</b></div>`).join('')}</div>` : '';
+}
+function ordCard(o, admin) {
+  const emp = S.employees[o.assignedTo];
+  return `<div class="ocard ${o.urgent && ordOpen(o) ? 'urg' : ''} ${ordOpen(o) ? '' : 'closed'}">
+    <div class="oh"><b>${ordNo(o)} · ${esc(o.title)}</b><span>${ordChip(o)}</span></div>
+    <div class="os">${admin ? `Dodeljeno: <b>${esc(emp ? emp.name : o.assignedName || '?')}</b> · ` : `Dodelil(a): ${esc(o.createdBy || '')} · `}${o.due ? `rok <b style="${ordLate(o) ? 'color:var(--danger)' : ''}">${fmtDT(o.due)}</b>` : 'brez roka'}${o.customer ? ` · stranka: ${esc(o.customer)}` : ''}</div>
+    ${ordItemsHtml(o)}
+    ${o.note ? `<div class="fine-reason" style="font-size:14px;margin-top:6px">${esc(o.note)}</div>` : ''}
+    ${o.status === 'done' ? `<div class="os" style="margin-top:6px">Opravljeno ${fmtDT(o.doneAt)}${o.doneNote ? ' – ' + esc(o.doneNote) : ''}</div>` : ''}
+    <div class="ob">${admin ? `<button class="mini ghost" onclick="editOrder('${o.id}')">Uredi</button><button class="mini ghost" onclick="printOrders([S.orders['${o.id}']], 'NAROČILO')"><svg class="ico"><use href="#i-printer"/></svg> Natisni</button>
+      ${ordOpen(o) ? `<button class="mini red" onclick="cancelOrder2('${o.id}')">Prekliči</button>` : `<button class="mini" onclick="setOrder('${o.id}','new')">Ponovno odpri</button><button class="mini red" onclick="delOrder('${o.id}')">Izbriši</button>`}`
+      : o.status === 'new' ? `<button class="mini" onclick="setOrder('${o.id}','progress')">Začni</button><button class="mini green" onclick="finishOrder('${o.id}')">Opravljeno</button>`
+      : o.status === 'progress' ? `<button class="mini green" onclick="finishOrder('${o.id}')">Opravljeno</button>` : ''}</div></div>`;
+}
+function viewMyOrders() {
+  if (!$('page')) return;
+  const open = myOrders(), done = myOrders(true).filter(o => !ordOpen(o)).sort((a, b) => String(b.doneAt || b.cancelledAt || '').localeCompare(String(a.doneAt || a.cancelledAt || ''))).slice(0, 10);
+  $('page').innerHTML = `<div class="box"><h3>Moja naročila</h3>
+      <div class="kv"><span>Odprta naročila</span><b>${open.length}</b></div>
+      <div class="kv"><span>Od tega nujna / zamujajo</span><b>${open.filter(o => o.urgent).length} / <span style="color:${open.some(ordLate) ? 'var(--danger)' : 'inherit'}">${open.filter(ordLate).length}</span></b></div>
+      <button class="btn ghost block" style="margin-top:12px" onclick="printMyOrders()" ${open.length ? '' : 'disabled'}><svg class="ico"><use href="#i-printer"/></svg> Natisni moja naročila</button></div>
+    ${open.map(o => ordCard(o, false)).join('') || '<div class="box muted">Trenutno nimaš dodeljenih naročil.</div>'}
+    ${done.length ? `<div class="sect" style="margin:18px 0 8px">NAZADNJE ZAKLJUČENA</div>${done.map(o => ordCard(o, false)).join('')}` : ''}`;
+}
+function viewOrders() {
+  if (!$('page')) return;
+  const all = allOrders(), open = all.filter(ordOpen);
+  const F = [['open', 'Odprta'], ['late', 'Zamujajo'], ['done', 'Opravljena'], ['all', 'Vsa']];
+  const list = all.filter(o => S.ordF === 'all' || (S.ordF === 'open' && ordOpen(o)) || (S.ordF === 'late' && ordLate(o)) || (S.ordF === 'done' && !ordOpen(o))).sort(ordSort);
+  const per = {}; open.forEach(o => { per[o.assignedTo] = (per[o.assignedTo] || 0) + 1; });
+  $('page').innerHTML = `<div class="box"><h3>Naročila</h3>
+      <div class="kv"><span>Odprta</span><b>${open.length}</b></div>
+      <div class="kv"><span>Zamujajo</span><b style="color:${open.some(ordLate) ? 'var(--danger)' : 'inherit'}">${open.filter(ordLate).length}</b></div>
+      ${Object.keys(per).map(id => `<div class="kv"><span>${esc((S.employees[id] || {}).name || '?')}</span><b>${per[id]} odprtih</b></div>`).join('')}
+      <button class="btn green block" style="margin-top:12px" onclick="editOrder()">+ Novo naročilo</button></div>
+    <div class="seg">${F.map(x => `<button class="${S.ordF === x[0] ? 'on' : ''}" onclick="S.ordF='${x[0]}';viewOrders()">${x[1]}</button>`).join('')}</div>
+    ${list.map(o => ordCard(o, true)).join('') || '<div class="box muted">Ni naročil.</div>'}`;
+}
+function nextOrderNo() { return new Promise((res, rej) => db.ref(P + '/counters/order').transaction(c => (c || 0) + 1, (e, ok, snap) => (e || !ok) ? rej(e || new Error('števec')) : res(snap.val()))); }
+function editOrder(id) {
+  if (!isAdmin()) return;
+  const o = id ? S.orders[id] : null;
+  const emps = Object.values(S.employees).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+  let to = o ? o.assignedTo : '', urgent = !!(o && o.urgent), items = o ? (o.items || []).map(i => Object.assign({}, i)) : [], due = o ? o.due || null : null, dueSel = o ? (o.due ? 'keep' : 'none') : 'today', artQ = '';
+  const ov = openModal(`<h3>${o ? 'Uredi naročilo ' + ordNo(o) : 'Novo naročilo'}</h3>
+    <label class="lbl">Naslov naročila</label>
+    <input id="o-t" class="inp kb" data-kb="text" data-cap="1" maxlength="70" readonly inputmode="none" autocomplete="off" placeholder="npr. Pripravi paket za stranko" value="${esc(o ? o.title : '')}">
+    <label class="lbl">Dodeli uporabniku</label><div class="chips" id="o-to"></div>
+    <label class="lbl" style="margin-top:12px">Stranka (neobvezno)</label>
+    <input id="o-c" class="inp kb" data-kb="text" data-cap="1" maxlength="60" readonly inputmode="none" autocomplete="off" placeholder="Ime stranke" value="${esc(o ? o.customer || '' : '')}">
+    <label class="lbl">Artikli (neobvezno)</label><div id="o-items"></div>
+    <input id="o-aq" class="inp kb" data-kb="text" readonly inputmode="none" autocomplete="off" placeholder="Poišči artikel in ga dodaj …" style="margin-bottom:6px">
+    <div class="fine-sugg" id="o-asug"></div>
+    <label class="lbl">Navodila</label>
+    <textarea id="o-n" class="inp kb" data-kb="text" data-cap="1" maxlength="600" rows="3" readonly inputmode="none" placeholder="Kaj natančno je treba narediti …">${esc(o ? o.note || '' : '')}</textarea>
+    <label class="lbl">Rok</label>
+    <div class="qgrid" id="o-due">${[['today', 'Danes'], ['tomorrow', 'Jutri'], ['3', '3 dni'], ['7', '7 dni'], ['none', 'Brez roka']].concat(o && o.due ? [['keep', 'Obstoječi']] : []).map(d => `<button data-d="${d[0]}">${d[1]}</button>`).join('')}</div>
+    <div class="muted" id="o-dued" style="margin-bottom:6px"></div>
+    <button class="tgl ${urgent ? 'on' : ''}" id="o-u"><span>Nujno naročilo<br><span class="muted" style="font-weight:400">Prikaže se na vrhu in je na listku označeno.</span></span><span class="sw"></span></button>
+    <div class="row"><button class="btn ghost" id="o-x">Prekliči</button><button class="btn green" id="o-ok">${o ? 'Shrani' : 'Dodeli naročilo'}</button></div>`, true);
+  const q = x => ov.querySelector(x);
+  const drawTo = () => { q('#o-to').innerHTML = emps.map(e => `<button class="chip ${to === e.id ? 'sel' : ''}" data-e="${e.id}">${esc(e.name)}${S.active[e.id] ? ' <span style="color:#22c55e">●</span>' : ''}</button>`).join(''); };
+  const drawItems = () => {
+    q('#o-items').innerHTML = items.map((it, i) => `<div class="oitem"><span>${esc(it.name)}</span><button class="mini ghost" data-m="${i}">−</button><b>${it.kol}</b><button class="mini ghost" data-p="${i}">+</button><button class="mini red" data-r="${i}">×</button></div>`).join('');
+  };
+  const drawSug = () => {
+    const nq = norm(artQ.trim());
+    const arts = nq ? Object.values(S.articles).filter(a => norm(a.name).includes(nq)).slice(0, 8) : [];
+    q('#o-asug').innerHTML = arts.map(a => `<button data-a="${a.id}">+ ${esc(a.name)}</button>`).join('');
+  };
+  const calcDue = k => { if (k === 'none') return null; if (k === 'keep') return o.due; const d = new Date(); d.setDate(d.getDate() + (k === 'today' ? 0 : k === 'tomorrow' ? 1 : +k)); d.setHours(23, 59, 0, 0); return d.toISOString(); };
+  const drawDue = () => { q('#o-due').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.d === dueSel)); due = calcDue(dueSel); q('#o-dued').textContent = due ? 'Opraviti do ' + fmtDT(due) : 'Naročilo nima roka.'; };
+  q('#o-to').addEventListener('click', e => { const b = e.target.closest('[data-e]'); if (b) { to = b.dataset.e; drawTo(); } });
+  q('#o-items').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.m) { const it = items[+b.dataset.m]; if (it.kol > 1) it.kol--; }
+    if (b.dataset.p) items[+b.dataset.p].kol++;
+    if (b.dataset.r) items.splice(+b.dataset.r, 1);
+    drawItems();
+  });
+  q('#o-aq').addEventListener('input', () => { artQ = q('#o-aq').value; drawSug(); });
+  q('#o-asug').addEventListener('click', e => {
+    const b = e.target.closest('[data-a]'); if (!b) return; const a = S.articles[b.dataset.a];
+    const ex = items.find(i => i.artId === a.id); if (ex) ex.kol++; else items.push({ artId: a.id, name: a.name, kol: 1 });
+    q('#o-aq').value = ''; artQ = ''; drawSug(); drawItems();
+  });
+  q('#o-due').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { dueSel = b.dataset.d; drawDue(); } });
+  q('#o-u').onclick = () => { urgent = !urgent; q('#o-u').classList.toggle('on', urgent); };
+  q('#o-x').onclick = () => { kbHide(); ov.close(); };
+  q('#o-ok').onclick = async () => {
+    const title = q('#o-t').value.trim(), customer = q('#o-c').value.trim(), note = q('#o-n').value.trim();
+    if (!title) return toast('Vpiši naslov naročila.', 'err');
+    if (!to || !S.employees[to]) return toast('Izberi uporabnika, ki naj naročilo opravi.', 'err');
+    kbHide();
+    const btn = q('#o-ok'); btn.disabled = true;
+    try {
+      const base = { title, customer, note, items, due, urgent, assignedTo: to, assignedName: S.employees[to].name };
+      if (o) {
+        if (o.assignedTo !== to) Object.assign(base, { status: 'new', startedAt: null, reassignedAt: new Date().toISOString() });
+        await db.ref(P + '/orders/' + o.id).update(base);
+        toast('Naročilo ' + ordNo(o) + ' shranjeno.', 'ok');
+      } else {
+        const no = await nextOrderNo(), oid = db.ref(P + '/orders').push().key;
+        await db.ref(P + '/orders/' + oid).set(Object.assign(base, { id: oid, no, status: 'new', createdAt: new Date().toISOString(), createdBy: S.emp.name, createdById: S.emp.id }));
+        toast(`Naročilo #${String(no).padStart(3, '0')} dodeljeno: ${S.employees[to].name}.`, 'ok');
+      }
+      ov.close();
+    } catch (e) { btn.disabled = false; toast('Napaka: ' + (e.message || e), 'err'); }
+  };
+  drawTo(); drawItems(); drawDue();
+  if (!o) kbShow(q('#o-t'));
+}
+function setOrder(id, st) {
+  const o = S.orders[id]; if (!o) return;
+  if (!isAdmin() && o.assignedTo !== S.emp.id) return;
+  const up = { status: st };
+  if (st === 'progress') up.startedAt = new Date().toISOString();
+  if (st === 'new') Object.assign(up, { doneAt: null, doneNote: null, cancelledAt: null, startedAt: null });
+  db.ref(P + '/orders/' + id).update(up).then(() => toast(st === 'progress' ? `Naročilo ${ordNo(o)} je v delu.` : `Naročilo ${ordNo(o)} je spet odprto.`, 'ok'));
+}
+function finishOrder(id) {
+  const o = S.orders[id]; if (!o) return;
+  const ov = openModal(`<h3>Opravljeno: ${ordNo(o)}</h3><div class="muted">${esc(o.title)}</div>
+    <label class="lbl" style="margin-top:12px">Opomba (neobvezno)</label>
+    <textarea id="od-n" class="inp kb" data-kb="text" data-cap="1" maxlength="300" rows="2" readonly inputmode="none" placeholder="npr. Paket predan stranki ob 14:30"></textarea>
+    <div class="row"><button class="btn ghost" id="od-x">Nazaj</button><button class="btn green" id="od-ok">Označi kot opravljeno</button></div>`);
+  ov.querySelector('#od-x').onclick = () => { kbHide(); ov.close(); };
+  ov.querySelector('#od-ok').onclick = () => {
+    kbHide();
+    db.ref(P + '/orders/' + id).update({ status: 'done', doneAt: new Date().toISOString(), doneBy: S.emp.name, doneNote: ov.querySelector('#od-n').value.trim() || null })
+      .then(() => { ov.close(); toast(`Naročilo ${ordNo(o)} opravljeno. Hvala!`, 'ok'); });
+  };
+}
+function cancelOrder2(id) { const o = S.orders[id]; if (o) confirmBox(`Prekličem naročilo ${ordNo(o)} »${esc(o.title)}«?`, 'Prekliči naročilo', () => db.ref(P + '/orders/' + id).update({ status: 'cancelled', cancelledAt: new Date().toISOString(), cancelledBy: S.emp.name })); }
+function delOrder(id) { const o = S.orders[id]; if (o) confirmBox(`Izbrišem naročilo ${ordNo(o)} »${esc(o.title)}«?`, 'Izbriši', () => db.ref(P + '/orders/' + id).remove()); }
+// obvestilo o novem naročilu, dodeljenem meni
+function ordNotify() {
+  if (!S.emp) return;
+  const mine = allOrders().filter(o => o.assignedTo === S.emp.id && o.status === 'new');
+  if (S.ordSeen === null) { S.ordSeen = new Set(mine.map(o => o.id + (o.reassignedAt || ''))); return; }
+  mine.forEach(o => { const k = o.id + (o.reassignedAt || ''); if (!S.ordSeen.has(k)) { S.ordSeen.add(k); toast(`Novo naročilo ${ordNo(o)}: ${o.title}`, 'ok'); } });
+}
+// ob prijavi: ko se tiskalnik prvič poveže, natisne moja odprta naročila (enkrat na prijavo)
+function ordAutoPrint() {
+  if (!S.emp || !S.ready.orders || !PR.on()) return;
+  let due = null; try { due = localStorage.getItem('wii_ord_due'); } catch (e) {}
+  if (due !== S.emp.id) return;
+  if (PR.busy) return setTimeout(ordAutoPrint, 1500);
+  try { localStorage.removeItem('wii_ord_due'); } catch (e) {}
+  const list = myOrders();
+  if (list.length) { toast(`Tiskam tvoja naročila (${list.length}) …`, 'ok'); printOrders(list, 'MOJA NAROČILA', true); }
+}
+function printMyOrders() { const l = myOrders(); if (!l.length) return toast('Nimaš odprtih naročil.', 'warn'); printOrders(l, 'MOJA NAROČILA'); }
 
 /* =====================================================================
    STORNO RAČUNA (podpišeta stranka in zaposleni; denar se samodejno vrne)
@@ -1575,11 +1848,11 @@ function stornoAmounts(r) {
   return { cash, card, money: r2(card ? paidAmt(r) + (r.tip || 0) : cash ? paidAmt(r) : 0) };
 }
 function openStorno() {
-  if (!can('storno')) return toast('Za storno računa potrebuješ pooblastilo.', 'err');
+  if (!isAdmin()) return toast('Storno računa lahko naredi samo administrator.', 'err');
   promptNumber({ title: 'Storno računa', label: 'Vnesi številko računa, ki ga želiš stornirati.', decimal: false, okText: 'Naprej' }, v => stornoStart(Math.round(v)));
 }
 async function stornoStart(id) {
-  if (!can('storno')) return toast('Za storno računa potrebuješ pooblastilo.', 'err');
+  if (!isAdmin()) return toast('Storno računa lahko naredi samo administrator.', 'err');
   let r = S.receipts[rk(id)];
   if (!r) { try { r = (await db.ref(P + '/receipts/' + rk(id)).once('value')).val(); } catch (e) {} }
   if (!r) return toast(`Račun #${String(id).padStart(3, '0')} ne obstaja.`, 'err');
@@ -2098,7 +2371,7 @@ function viewSettings() {
   $('page').innerHTML = `${deviceBox()}${firm}<div class="box"><h3>Zaklep načinov plačila</h3>${locks}</div>
     <div class="box"><h3>Uporabniki</h3>
     ${list.map(e => `<div class="list-row"><div class="grow"><div class="t">${esc(e.name)} ${e.role === 'admin' ? '<span class="status ok">admin</span>' : ''}</div>
-      <div class="s">@${esc(e.username)} · artikli: ${e.role === 'admin' || (e.perms && e.perms.artikli) ? 'da' : 'ne'} · popust: ${e.role === 'admin' || (e.perms && e.perms.popust) ? 'da' : 'ne'} · artikli s pooblastili: ${e.role === 'admin' || (e.perms && e.perms.omejeni) ? 'da' : 'ne'} · storno: ${e.role === 'admin' || (e.perms && e.perms.storno) ? 'da' : 'ne'}</div></div>
+      <div class="s">@${esc(e.username)} · artikli: ${e.role === 'admin' || (e.perms && e.perms.artikli) ? 'da' : 'ne'} · popust: ${e.role === 'admin' || (e.perms && e.perms.popust) ? 'da' : 'ne'} · artikli s pooblastili: ${e.role === 'admin' || (e.perms && e.perms.omejeni) ? 'da' : 'ne'}</div></div>
       <button class="mini ghost" onclick="editEmp('${e.id}')">Uredi</button><button class="mini red" onclick="delEmp('${e.id}')">Briši</button></div>`).join('')}
     <button class="btn green block" style="margin-top:12px" onclick="editEmp()">+ Nov uporabnik</button></div>`;
 }
@@ -2131,7 +2404,7 @@ function editEmp(id) {
   const draw = () => {
     ov.querySelectorAll('#e-role button').forEach(b => b.classList.toggle('on', b.dataset.r === role));
     ov.querySelector('#e-perms').innerHTML = role === 'admin' ? '<div class="muted">Administrator ima vsa pooblastila.</div>' :
-      [['artikli', 'Urejanje artiklov'], ['popust', 'Dajanje popustov'], ['omejeni', 'Obračun artiklov s pooblastili'], ['storno', 'Storno računov']].map(p => `<button class="tgl ${perms[p[0]] ? 'on' : ''}" data-p="${p[0]}"><span>${p[1]}</span><span class="sw"></span></button>`).join('');
+      [['artikli', 'Urejanje artiklov'], ['popust', 'Dajanje popustov'], ['omejeni', 'Obračun artiklov s pooblastili']].map(p => `<button class="tgl ${perms[p[0]] ? 'on' : ''}" data-p="${p[0]}"><span>${p[1]}</span><span class="sw"></span></button>`).join('');
   };
   ov.querySelectorAll('#e-role button').forEach(b => b.onclick = () => { role = b.dataset.r; draw(); });
   ov.querySelector('#e-perms').addEventListener('click', ev => { const b = ev.target.closest('[data-p]'); if (!b) return; perms[b.dataset.p] = !perms[b.dataset.p]; draw(); });
@@ -2437,6 +2710,83 @@ function pdfAuto(draw, name) {
   draw(doc); doc.save(name);
 }
 
+/* ---------- Naročila (58 mm) ---------- */
+function drawOrders(doc, list, head) {
+  const C = 29, T = t => cleanText(t);
+  let y = 8;
+  const wrap = (t, size, st, lh, x, w) => { doc.setFont('helvetica', st || 'normal'); doc.setFontSize(size); const L = doc.splitTextToSize(T(t), w || 54); doc.text(L, x || 2, y); y += L.length * (lh || size * 0.42); };
+  doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.text('WII Shop', C, y, { align: 'center' }); y += 6;
+  doc.setFontSize(14); doc.setFont('helvetica', 'bold'); doc.text(T(head), C, y, { align: 'center' }); y += 5;
+  const who = list.length && list.every(o => o.assignedTo === list[0].assignedTo) ? (S.employees[list[0].assignedTo] || {}).name || list[0].assignedName : '';
+  doc.setFontSize(9); if (who) { doc.text(T(who), C, y, { align: 'center' }); y += 4.5; }
+  doc.setFontSize(7.5); doc.setFont('helvetica', 'normal'); doc.text(T(`Izpisano: ${fmtDT(new Date().toISOString())} · naročil: ${list.length}`), C, y, { align: 'center' }); y += 4;
+  list.forEach(o => {
+    drawDashedLine(doc, y); y += 5;
+    if (o.urgent && ordOpen(o)) {
+      doc.setFillColor(0, 0, 0); doc.rect(2, y - 4, 54, 5.5, 'F'); doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(8.5);
+      doc.text('NUJNO', C, y, { align: 'center' }); doc.setTextColor(0, 0, 0); y += 5.5;
+    }
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(T(`Naročilo ${ordNo(o)}`), 2, y);
+    doc.setFontSize(7.5); doc.setFont('helvetica', 'normal'); doc.text(T((ORD_ST[o.status] || ['', ''])[1]), 56, y, { align: 'right' }); y += 4.8;
+    wrap(o.title, 9.5, 'bold', 4); y += 0.6;
+    doc.setFontSize(7.5); doc.setFont('helvetica', 'normal');
+    doc.text(T(o.due ? `Rok: ${fmtDT(o.due)}${ordLate(o) ? '  ZAMUJA' : ''}` : 'Rok: brez roka'), 2, y); y += 3.8;
+    if (o.customer) { doc.text(T(`Stranka: ${o.customer}`), 2, y); y += 3.8; }
+    doc.text(T(`Dodelil(a): ${o.createdBy || ''} · ${fmtDT(o.createdAt)}`), 2, y); y += 4.2;
+    if ((o.items || []).length) {
+      y += 0.5;
+      o.items.forEach(it => {
+        doc.setLineWidth(0.3); doc.rect(2.3, y - 2.6, 2.8, 2.8);
+        doc.setFont('helvetica', 'normal'); doc.setFontSize(8);
+        const L = doc.splitTextToSize(T(it.name), 38); doc.text(L, 7, y); doc.setFont('helvetica', 'bold'); doc.text(`${it.kol} x`, 56, y, { align: 'right' });
+        y += L.length * 3.4 + 0.8;
+      });
+    }
+    if (o.note) { y += 0.6; wrap('Navodila:', 7.5, 'bold', 3.4); wrap(o.note, 7.5, 'normal', 3.3); }
+    y += 1.5; doc.setLineWidth(0.4); doc.rect(2.3, y - 3, 3.4, 3.4);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.text(T('Opravljeno  ______________'), 7.5, y); y += 4;
+  });
+  drawDashedLine(doc, y); y += 4;
+  return y;
+}
+function printOrders(list, head, auto) {
+  list = (list || []).filter(Boolean); if (!list.length) return;
+  return thermalOut(d => drawOrders(d, list, head), () => pdfAuto(doc => drawOrders(doc, list, head), `Narocila_${new Date().toISOString().slice(0, 10)}.pdf`), head === 'NAROČILO' ? 'naročilo' : 'seznam naročil', auto);
+}
+
+/* ---------- Seznam vseh artiklov (cenik) ---------- */
+function drawArticles(doc) {
+  const C = 29, T = t => cleanText(t);
+  let y = 8;
+  const gs = Object.values(S.groups).sort((a, b) => a.name.localeCompare(b.name));
+  const arts = Object.values(S.articles).filter(Boolean);
+  doc.setFontSize(8); doc.setFont('helvetica', 'normal'); doc.text('WII Shop', C, y, { align: 'center' }); y += 6;
+  doc.setFontSize(13); doc.setFont('helvetica', 'bold'); doc.text('SEZNAM ARTIKLOV', C, y, { align: 'center' }); y += 4.5;
+  doc.setFontSize(7.5); doc.setFont('helvetica', 'normal'); doc.text(T(`${fmtDT(new Date().toISOString())} · artiklov: ${arts.length} · skupin: ${gs.length}`), C, y, { align: 'center' }); y += 4;
+  const section = (name, list, restr) => {
+    if (!list.length) return;
+    drawDashedLine(doc, y); y += 4.5;
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text(T(name.toUpperCase() + (restr ? ' (P)' : '')), 2, y);
+    doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.text(String(list.length), 56, y, { align: 'right' }); y += 4.5;
+    list.sort((a, b) => a.name.localeCompare(b.name)).forEach(a => {
+      doc.setFontSize(8); doc.setFont('helvetica', 'normal');
+      const L = doc.splitTextToSize(T(a.name + (a.restricted && !restr ? ' (P)' : '')), 40); doc.text(L, 3, y);
+      doc.setFont('helvetica', 'bold'); doc.text(money(a.price), 56, y, { align: 'right' });
+      y += L.length * 3.4 + 0.9;
+    });
+    y += 0.5;
+  };
+  gs.forEach(g => section(g.name, arts.filter(a => a.group === g.id), g.restricted));
+  section('Brez skupine', arts.filter(a => !S.groups[a.group]), false);
+  drawDashedLine(doc, y); y += 4;
+  doc.setFontSize(7); doc.setFont('helvetica', 'normal'); doc.text(T('Cene v WII. (P) = artikel s pooblastilom.'), C, y, { align: 'center' }); y += 4;
+  return y;
+}
+function printArticles() {
+  if (!isAdmin()) return toast('Seznam artiklov lahko natisne samo administrator.', 'err');
+  if (!Object.keys(S.articles).length) return toast('Ni artiklov.', 'warn');
+  return thermalOut(d => drawArticles(d), () => pdfAuto(doc => drawArticles(doc), `Seznam_artiklov_${new Date().toISOString().slice(0, 10)}.pdf`), 'seznam artiklov');
+}
 /* ---------- Poročilo o razveljavljeni kazni (58 mm) ---------- */
 function drawFineVoid(doc, f) {
   const C = 29, T = t => cleanText(t);
@@ -2549,7 +2899,7 @@ const PR = {
       const rx = await svc.getCharacteristic(PRN_RX); await rx.startNotifications();
       rx.addEventListener('characteristicvaluechanged', e => { const v = new Uint8Array(e.target.value.buffer); if (v[2] === 0xAE) this.paused = v[6] === 0x10; });
     } catch (e) {}
-    this.ui(); return true;
+    this.ui(); setTimeout(ordAutoPrint, 400); return true;
   },
   async restore() {   // po ponovnem odprtju blagajne: znan tiskalnik brez ponovnega izbiranja (če brskalnik to podpira)
     if (!this.has() || this.dev || !navigator.bluetooth || !navigator.bluetooth.getDevices) return this.ui();
